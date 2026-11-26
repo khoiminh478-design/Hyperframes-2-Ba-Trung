@@ -1,0 +1,3776 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HAI BÀ TRƯNG – NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,600;0,700;1,600&display=swap');
+
+  :root {
+    --bg-dark: #080D1A;
+    --bg-deep: #101A2A;
+    --bg-shadow: #1D2432;
+    --gold-bronze: #D5A653;
+    --gold-warm: #E8C77E;
+    --gold-dark: #A97C42;
+    --hl-orange: #FFB84D;
+    --hl-crimson: #E7463D;
+    --hl-white: #FFF0C2;
+    --font-serif: 'Noto Serif', 'Times New Roman', Georgia, serif;
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #04070E;
+    color: var(--hl-white);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 16:9 Stage Wrapper */
+  #stage-container {
+    position: relative;
+    width: 100vw;
+    height: 56.25vw;
+    max-height: 100vh;
+    max-width: 177.78vh;
+    background: var(--bg-dark);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(213, 166, 83, 0.22);
+    overflow: hidden;
+  }
+
+  canvas#film-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Cinematic Letterbox & Overlay Layer */
+  #ui-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Top Act / Scene Header */
+  #top-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: clamp(10px, 2.2%, 28px) clamp(14px, 3%, 40px);
+    background: linear-gradient(180deg, rgba(8, 13, 26, 0.78) 0%, rgba(8, 13, 26, 0) 100%);
+    transition: opacity 0.4s ease;
+  }
+
+  #scene-badge {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    border-left: 2px solid var(--gold-bronze);
+    padding-left: 12px;
+  }
+
+  #act-label {
+    font-size: clamp(9px, 1vw, 13px);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold-warm);
+    font-weight: 600;
+    opacity: 0.88;
+  }
+
+  #scene-title-label {
+    font-family: var(--font-serif);
+    font-size: clamp(12px, 1.45vw, 20px);
+    color: var(--hl-white);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  }
+
+  #audio-upload-wrap {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hud-pill-btn {
+    background: rgba(16, 26, 42, 0.75);
+    border: 1px solid rgba(213, 166, 83, 0.4);
+    color: var(--gold-warm);
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: clamp(10px, 0.95vw, 13px);
+    font-family: var(--font-sans);
+    cursor: pointer;
+    backdrop-filter: blur(6px);
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .hud-pill-btn:hover {
+    background: rgba(213, 166, 83, 0.2);
+    border-color: var(--hl-orange);
+    color: var(--hl-white);
+  }
+
+  /* Center Cinematic Titles (Scene 01 & Scene 12) */
+  #center-title-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    padding: 0 8%;
+  }
+
+  .cinematic-title-box {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+    transition: opacity 0.8s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cinematic-title-box.active {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+
+  .title-ornament {
+    width: clamp(120px, 22vw, 320px);
+    height: 18px;
+    margin: 0 auto 10px;
+    display: block;
+  }
+
+  .main-film-title {
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 5.2vw, 76px);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--hl-white);
+    text-shadow:
+      0 0 18px rgba(255, 184, 77, 0.75),
+      0 0 42px rgba(213, 166, 83, 0.45),
+      0 4px 14px rgba(8, 13, 26, 0.95);
+    line-height: 1.15;
+  }
+
+  .sub-film-title {
+    font-family: var(--font-sans);
+    font-size: clamp(13px, 2.1vw, 30px);
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    color: var(--hl-orange);
+    margin-top: 10px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 14px rgba(8, 13, 26, 0.95), 0 0 20px rgba(231, 70, 61, 0.4);
+  }
+
+  /* Keyword Callout Badge (positioned carefully away from character faces) */
+  #keyword-callout {
+    position: absolute;
+    top: 15%;
+    right: 5%;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: clamp(13px, 1.8vw, 26px);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--hl-orange);
+    padding: 6px 16px;
+    border-top: 1px solid rgba(255, 184, 77, 0.55);
+    border-bottom: 1px solid rgba(255, 184, 77, 0.55);
+    background: linear-gradient(90deg, rgba(8,13,26,0) 0%, rgba(16,26,42,0.72) 50%, rgba(8,13,26,0) 100%);
+    text-shadow: 0 0 16px rgba(255, 184, 77, 0.65);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+
+  #keyword-callout.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Subtitles & Bottom Controls */
+  #bottom-area {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: linear-gradient(0deg, rgba(8, 13, 26, 0.94) 0%, rgba(8, 13, 26, 0.65) 58%, rgba(8, 13, 26, 0) 100%);
+    padding-top: 28px;
+  }
+
+  #subtitle-container {
+    width: 100%;
+    padding: 0 9% clamp(8px, 1.4%, 18px);
+    text-align: center;
+    min-height: clamp(44px, 7.5vh, 78px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.3s ease;
+  }
+
+  #subtitle-container.hidden {
+    opacity: 0;
+  }
+
+  #subtitle-text {
+    display: inline-block;
+    background: rgba(8, 13, 26, 0.72);
+    border: 1px solid rgba(213, 166, 83, 0.22);
+    border-radius: 8px;
+    padding: clamp(6px, 0.9vw, 12px) clamp(14px, 2vw, 26px);
+    font-family: var(--font-sans);
+    font-size: clamp(12px, 1.55vw, 22px);
+    line-height: 1.48;
+    color: var(--hl-white);
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    max-width: 920px;
+  }
+
+  .sub-word {
+    transition: color 0.18s ease, text-shadow 0.18s ease;
+  }
+
+  .sub-word.active {
+    color: var(--hl-orange);
+    font-weight: 700;
+    text-shadow: 0 0 12px rgba(255, 184, 77, 0.6);
+  }
+
+  .sub-word.spoken {
+    color: #FFF0C2;
+  }
+
+  .sub-word.upcoming {
+    color: rgba(232, 199, 126, 0.75);
+  }
+
+  /* Control Bar */
+  #controls-bar {
+    pointer-events: auto;
+    padding: 8px clamp(12px, 2.5%, 32px) clamp(10px, 1.6%, 18px);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  #stage-container.controls-hidden #controls-bar,
+  #stage-container.controls-hidden #top-hud {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* Timeline Scrubber with 12 Scene Markers */
+  #timeline-wrapper {
+    position: relative;
+    width: 100%;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  #timeline-track {
+    position: relative;
+    width: 100%;
+    height: 5px;
+    background: rgba(232, 199, 126, 0.2);
+    border-radius: 4px;
+    overflow: visible;
+    transition: height 0.15s ease;
+  }
+
+  #timeline-wrapper:hover #timeline-track {
+    height: 8px;
+  }
+
+  #timeline-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--gold-dark), var(--gold-bronze), var(--hl-orange));
+    border-radius: 4px;
+    box-shadow: 0 0 10px rgba(255, 184, 77, 0.6);
+  }
+
+  #timeline-thumb {
+    position: absolute;
+    top: 50%;
+    left: 0%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--hl-white);
+    border: 2px solid var(--hl-orange);
+    box-shadow: 0 0 10px rgba(255, 184, 77, 0.9);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+
+  .scene-tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 2px;
+    background: rgba(8, 13, 26, 0.85);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  #timeline-tooltip {
+    position: absolute;
+    bottom: 22px;
+    transform: translateX(-50%);
+    background: rgba(16, 26, 42, 0.95);
+    border: 1px solid var(--gold-bronze);
+    color: var(--hl-white);
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  /* Buttons Row */
+  #controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: clamp(6px, 1vw, 12px);
+  }
+
+  .ctrl-btn {
+    background: rgba(29, 36, 50, 0.72);
+    border: 1px solid rgba(213, 166, 83, 0.35);
+    color: var(--gold-warm);
+    height: clamp(30px, 3.6vh, 36px);
+    padding: 0 11px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: clamp(11px, 1vw, 13px);
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  }
+
+  .ctrl-btn:hover {
+    background: rgba(213, 166, 83, 0.25);
+    border-color: var(--hl-orange);
+    color: var(--hl-white);
+  }
+
+  .ctrl-btn.primary {
+    background: linear-gradient(135deg, rgba(213, 166, 83, 0.35), rgba(169, 124, 66, 0.45));
+    border-color: var(--gold-warm);
+    color: var(--hl-white);
+    min-width: 84px;
+  }
+
+  .ctrl-btn.active-toggle {
+    border-color: var(--hl-orange);
+    color: var(--hl-orange);
+  }
+
+  #time-display {
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(11px, 1vw, 13px);
+    color: var(--gold-warm);
+    letter-spacing: 0.04em;
+    padding: 0 4px;
+  }
+
+  #scene-selector {
+    background: rgba(16, 26, 42, 0.9);
+    border: 1px solid rgba(213, 166, 83, 0.45);
+    color: var(--hl-white);
+    height: clamp(30px, 3.6vh, 36px);
+    padding: 0 10px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: clamp(11px, 0.95vw, 13px);
+    max-width: clamp(150px, 24vw, 280px);
+    cursor: pointer;
+    outline: none;
+  }
+
+  #scene-selector option {
+    background: #101A2A;
+    color: #FFF0C2;
+  }
+
+  svg.icon {
+    width: 15px;
+    height: 15px;
+    fill: currentColor;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 680px) {
+    .btn-label { display: none; }
+    .ctrl-btn { padding: 0 8px; }
+    .ctrl-btn.primary { min-width: 42px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="stage-container">
+  <canvas id="film-canvas" width="1920" height="1080"></canvas>
+
+  <div id="ui-overlay">
+    <!-- Top Bar -->
+    <div id="top-hud">
+      <div id="scene-badge">
+        <span id="act-label">HỒI 1: HOOK – NGỌN CỜ THỨC TỈNH DÂN TỘC</span>
+        <span id="scene-title-label">CẢNH 01 – HAI BÓNG HÌNH GIỮA LỊCH SỬ</span>
+      </div>
+
+      <div id="audio-upload-wrap">
+        <input type="file" id="vo-file-input" accept="audio/*" style="display:none">
+        <button class="hud-pill-btn" id="btn-upload-vo" title="Tải lên file âm thanh thuyết minh tiếng Việt (.mp3, .wav)">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
+          <span id="vo-status-text">Nạp Giọng Đọc</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Center Title Cards (Scene 1 & Scene 12) -->
+    <div id="center-title-overlay">
+      <div id="title-card-intro" class="cinematic-title-box">
+        <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
+          <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
+          <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.2)"/>
+          <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
+          <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
+        </svg>
+        <div class="main-film-title">HAI BÀ TRƯNG</div>
+        <div class="sub-film-title">NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</div>
+      </div>
+
+      <div id="title-card-outro" class="cinematic-title-box">
+        <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
+          <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
+          <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.25)"/>
+          <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
+          <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
+        </svg>
+        <div class="main-film-title">HAI BÀ TRƯNG</div>
+        <div class="sub-film-title">KHÍ PHÁCH NGƯỜI VIỆT</div>
+      </div>
+    </div>
+
+    <!-- Keyword Highlight Overlay -->
+    <div id="keyword-callout">NĂM 40 SAU CÔNG NGUYÊN</div>
+
+    <!-- Bottom Area: Subtitles + Controls -->
+    <div id="bottom-area">
+      <div id="subtitle-container">
+        <div id="subtitle-text"></div>
+      </div>
+
+      <div id="controls-bar">
+        <div id="timeline-wrapper">
+          <div id="timeline-tooltip">00:00</div>
+          <div id="timeline-track">
+            <div id="timeline-fill"></div>
+            <div id="timeline-thumb"></div>
+          </div>
+        </div>
+
+        <div id="controls-row">
+          <div class="ctrl-group">
+            <button class="ctrl-btn primary" id="btn-play-pause" title="Phát / Tạm dừng (Space)">
+              <svg class="icon" id="icon-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="icon" id="icon-pause" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span class="btn-label" id="lbl-play-pause">Phát</span>
+            </button>
+
+            <button class="ctrl-btn" id="btn-restart" title="Xem lại từ đầu">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+              <span class="btn-label">Từ đầu</span>
+            </button>
+
+            <span id="time-display">00:00 / 01:48</span>
+          </div>
+
+          <div class="ctrl-group">
+            <select id="scene-selector" title="Chọn cảnh phim"></select>
+
+            <button class="ctrl-btn active-toggle" id="btn-audio" title="Bật / Tắt âm thanh">
+              <svg class="icon" id="icon-vol-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+              <svg class="icon" id="icon-vol-off" viewBox="0 0 24 24" style="display:none"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+              <span class="btn-label">Âm thanh</span>
+            </button>
+
+            <button class="ctrl-btn active-toggle" id="btn-subtitle" title="Bật / Tắt phụ đề">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z"/></svg>
+              <span class="btn-label">Phụ đề</span>
+            </button>
+
+            <button class="ctrl-btn" id="btn-fullscreen" title="Toàn màn hình">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * HAI BÀ TRƯNG – NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN
+ * Cinematic 2D Motion Graphics + Hand-drawn Golden Line Art Engine
+ * Pure HTML5 Canvas + Web Audio API + Modular JS Architecture
+ * ============================================================================
+ */
+
+/* ----------------------------------------------------------------------------
+ * MODULE 0: MATH, EASING & COLOR PALETTE CONSTANTS
+ * ---------------------------------------------------------------------------- */
+const PALETTE = {
+  bgDark: '#080D1A',
+  bgDeep: '#101A2A',
+  bgShadow: '#1D2432',
+  goldBronze: '#D5A653',
+  goldWarm: '#E8C77E',
+  goldDark: '#A97C42',
+  hlOrange: '#FFB84D',
+  hlCrimson: '#E7463D',
+  hlWhite: '#FFF0C2'
+};
+
+const MathUtils = {
+  clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+  lerp: (a, b, t) => a + (b - a) * t,
+  smoothstep: (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  },
+  easeInOutCubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  easeOutCubic: t => 1 - Math.pow(1 - t, 3),
+  easeInOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
+  // Deterministic PRNG (Mulberry32) for consistent particles & foliage
+  seededRandom: (seed) => {
+    let a = seed >>> 0;
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+};
+
+/* ----------------------------------------------------------------------------
+ * MODULE 1: SCENE SCRIPT DATA (12 SCENES, 108 SECONDS TOTAL)
+ * ---------------------------------------------------------------------------- */
+const SCENES_DATA = [
+  {
+    id: 1,
+    start: 0,
+    duration: 9,
+    act: "HỒI 1: HOOK – NGỌN CỜ THỨC TỈNH DÂN TỘC",
+    title: "CẢNH 01 – HAI BÓNG HÌNH GIỮA LỊCH SỬ",
+    keyword: "HƠN HAI NGHÌN NĂM TRƯỚC",
+    keywordRange: [2.2, 6.5],
+    narration: "Hơn hai nghìn năm trước, giữa thời kỳ đất nước chìm trong ách đô hộ, hai người phụ nữ đã đứng lên, khởi xướng một cuộc khởi nghĩa làm rung chuyển cả một vùng đất.",
+    transitionIn: "fadeIn",
+    sfx: "drum_intro"
+  },
+  {
+    id: 2,
+    start: 9,
+    duration: 9,
+    act: "HỒI 1: HOOK – NGỌN CỜ THỨC TỈNH DÂN TỘC",
+    title: "CẢNH 02 – ĐẤT NƯỚC TRONG THỜI KỲ ĐÔ HỘ",
+    keyword: "ÁCH CAI TRỊ HÀ KHẮC",
+    keywordRange: [11.5, 16.0],
+    narration: "Người dân phải sống dưới sự cai trị hà khắc, chịu nhiều áp bức và bóc lột. Nỗi bất bình âm ỉ ngày càng lan rộng trong lòng dân chúng.",
+    transitionIn: "crossDissolve",
+    sfx: "wind"
+  },
+  {
+    id: 3,
+    start: 18,
+    duration: 9,
+    act: "HỒI 2: NGUYÊN NHÂN VÀ SỰ THỨC TỈNH",
+    title: "CẢNH 03 – BI KỊCH CỦA THI SÁCH",
+    keyword: "Ý CHÍ QUYẾT TÂM ĐỨNG LÊN",
+    keywordRange: [22.0, 26.2],
+    narration: "Biến cố xảy ra khi Thi Sách, chồng của Trưng Trắc, bị Thái thú Tô Định sát hại. Nỗi đau riêng hòa cùng nỗi căm phẫn trước ách cai trị, trở thành động lực thúc đẩy quyết tâm đứng lên.",
+    transitionIn: "radialLight",
+    sfx: "rising"
+  },
+  {
+    id: 4,
+    start: 27,
+    duration: 9,
+    act: "HỒI 2: NGUYÊN NHÂN VÀ SỰ THỨC TỈNH",
+    title: "CẢNH 04 – LỜI HIỆU TRIỆU TẠI HÁT MÔN",
+    keyword: "LỜI THỀ HÁT MÔN",
+    keywordRange: [29.2, 34.5],
+    narration: "Tại Hát Môn, Trưng Trắc cùng em gái Trưng Nhị dựng cờ khởi nghĩa. Lời thề cứu nước vang lên, tập hợp những người chung chí hướng.",
+    transitionIn: "goldenFlash",
+    sfx: "drum"
+  },
+  {
+    id: 5,
+    start: 36,
+    duration: 9,
+    act: "HỒI 3: CUỘC KHỞI NGHĨA BÙNG NỔ",
+    title: "CẢNH 05 – NGHĨA QUÂN TỤ HỘI",
+    keyword: "MUÔN DÂN ĐỒNG LÒNG",
+    keywordRange: [38.5, 43.5],
+    narration: "Tiếng gọi của Hai Bà nhanh chóng lan rộng. Từ nhiều vùng đất, đông đảo nhân dân và các thủ lĩnh địa phương cùng hướng về ngọn cờ khởi nghĩa.",
+    transitionIn: "parallaxSlide",
+    sfx: "footsteps"
+  },
+  {
+    id: 6,
+    start: 45,
+    duration: 9,
+    act: "HỒI 3: CUỘC KHỞI NGHĨA BÙNG NỔ",
+    title: "CẢNH 06 – NGỌN CỜ KHỞI NGHĨA TUNG BAY",
+    keyword: "MÙA XUÂN NĂM 40",
+    keywordRange: [46.5, 52.5],
+    narration: "Đầu năm 40, cuộc khởi nghĩa chính thức bùng nổ. Ngọn cờ đỏ tung bay, biểu tượng cho khát vọng giành lại quyền tự chủ.",
+    transitionIn: "goldenFlash",
+    sfx: "whoosh"
+  },
+  {
+    id: 7,
+    start: 54,
+    duration: 9,
+    act: "HỒI 3: CUỘC KHỞI NGHĨA BÙNG NỔ",
+    title: "CẢNH 07 – CÁC THÀNH TRÌ HƯỞNG ỨNG",
+    keyword: "TOÀN CÕI GIAO CHỈ",
+    keywordRange: [56.5, 61.5],
+    narration: "Khởi nghĩa lan rộng khắp nơi. Nhiều thành trì hưởng ứng, bộ máy cai trị của nhà Đông Hán tại Giao Chỉ nhanh chóng bị lung lay.",
+    transitionIn: "mapReveal",
+    sfx: "rising"
+  },
+  {
+    id: 8,
+    start: 63,
+    duration: 9,
+    act: "HỒI 4: ĐỈNH CAO CUỘC KHỞI NGHĨA",
+    title: "CẢNH 08 – LUY LÂU THẤT THỦ",
+    keyword: "THÀNH LUY LÂU GIẢI PHÓNG",
+    keywordRange: [65.5, 70.8],
+    narration: "Luy Lâu, trung tâm cai trị của nhà Đông Hán tại Giao Chỉ, bị nghĩa quân chiếm giữ. Chính quyền đô hộ tại đây bị đánh đổ.",
+    transitionIn: "zoomTransition",
+    sfx: "drum"
+  },
+  {
+    id: 9,
+    start: 72,
+    duration: 9,
+    act: "HỒI 4: ĐỈNH CAO CUỘC KHỞI NGHĨA",
+    title: "CẢNH 09 – TRƯNG TRẮC LÊN NGÔI",
+    keyword: "TRƯNG NỮ VƯƠNG – KINH ĐÔ MÊ LINH",
+    keywordRange: [75.0, 80.2],
+    narration: "Thắng lợi của cuộc khởi nghĩa mở ra một giai đoạn tự chủ. Trưng Trắc lên ngôi, xưng Trưng Nữ Vương và đóng đô tại Mê Linh.",
+    transitionIn: "radialLight",
+    sfx: "drum_royal"
+  },
+  {
+    id: 10,
+    start: 81,
+    duration: 9,
+    act: "HỒI 5: THỬ THÁCH VÀ BƯỚC NGOẶT",
+    title: "CẢNH 10 – QUÂN ĐÔNG HÁN TIẾN SANG",
+    keyword: "NĂM 42 – THỬ THÁCH LỊCH SỬ",
+    keywordRange: [83.5, 88.8],
+    narration: "Nhưng nền tự chủ non trẻ phải đối mặt với thử thách mới. Năm 42, nhà Đông Hán sai tướng Mã Viện đem quân sang đàn áp cuộc khởi nghĩa.",
+    transitionIn: "crossDissolve",
+    sfx: "wind_cold"
+  },
+  {
+    id: 11,
+    start: 90,
+    duration: 9,
+    act: "HỒI 5: THỬ THÁCH VÀ BƯỚC NGOẶT",
+    title: "CẢNH 11 – Ý CHÍ KIÊN CƯỜNG CỦA HAI BÀ",
+    keyword: "BẤT KHUẤT – KIÊN CƯỜNG",
+    keywordRange: [93.0, 98.0],
+    narration: "Trước sức ép của đạo quân đông đảo, Hai Bà Trưng cùng nghĩa quân kiên cường chống trả. Dù cuộc kháng chiến cuối cùng không giành được thắng lợi, ý chí độc lập của dân tộc vẫn không bị khuất phục.",
+    transitionIn: "particleTransition",
+    sfx: "elephant"
+  },
+  {
+    id: 12,
+    start: 99,
+    duration: 9,
+    act: "HỒI 6: DI SẢN VÀ DƯ ÂM",
+    title: "CẢNH 12 – HAI BÀ TRƯNG SỐNG MÃI TRONG LỊCH SỬ",
+    keyword: "BIỂU TƯỢNG ĐỘC LẬP DÂN TỘC",
+    keywordRange: [100.5, 104.0],
+    narration: "Cuộc khởi nghĩa năm 40 đã để lại dấu ấn sâu đậm trong lịch sử dân tộc. Hơn hai nghìn năm trôi qua, tên tuổi Hai Bà Trưng vẫn là biểu tượng của lòng yêu nước, ý chí tự chủ và tinh thần quật cường của người Việt Nam.",
+    transitionIn: "glowStrokeReveal",
+    sfx: "finale"
+  }
+];
+
+const TOTAL_DURATION = 108; // 12 scenes * 9s = 108s
+
+/* ----------------------------------------------------------------------------
+ * MODULE 2: RENDERER (16:9 Virtual 1920x1080 Canvas with High-DPI Scaling)
+ * ---------------------------------------------------------------------------- */
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.virtualWidth = 1920;
+    this.virtualHeight = 1080;
+    this.dpr = 1;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.dpr = dpr;
+    const targetW = Math.max(640, Math.round(rect.width * dpr));
+    const targetH = Math.max(360, Math.round(rect.height * dpr));
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+  }
+
+  beginFrame() {
+    const ctx = this.ctx;
+    ctx.save();
+    const scaleX = this.canvas.width / this.virtualWidth;
+    const scaleY = this.canvas.height / this.virtualHeight;
+    ctx.scale(scaleX, scaleY);
+    ctx.fillStyle = PALETTE.bgDark;
+    ctx.fillRect(0, 0, this.virtualWidth, this.virtualHeight);
+  }
+
+  endFrame() {
+    this.ctx.restore();
+  }
+
+  // Shared Lighting & Post-Processing Utilities
+  drawVolumetricRays(ctx, originX, originY, spreadAngle, baseAngle, rayCount, intensity, time, color = 'rgba(255, 184, 77,') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < rayCount; i++) {
+      const ratio = rayCount > 1 ? (i / (rayCount - 1)) - 0.5 : 0;
+      const sway = Math.sin(time * 0.7 + i * 1.3) * 0.03;
+      const angle = baseAngle + ratio * spreadAngle + sway;
+      const widthAngle = (spreadAngle / rayCount) * 0.65;
+      const len = 1800;
+      const alpha = intensity * (0.55 + 0.45 * Math.sin(time * 1.1 + i * 2.1));
+
+      const grad = ctx.createLinearGradient(
+        originX, originY,
+        originX + Math.cos(angle) * len,
+        originY + Math.sin(angle) * len
+      );
+      grad.addColorStop(0, `${color} ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.55, `${color} ${(alpha * 0.35).toFixed(3)})`);
+      grad.addColorStop(1, `${color} 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(originX + Math.cos(angle - widthAngle) * len, originY + Math.sin(angle - widthAngle) * len);
+      ctx.lineTo(originX + Math.cos(angle + widthAngle) * len, originY + Math.sin(angle + widthAngle) * len);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawRadialGlow(ctx, x, y, radius, innerColor, outerColor = 'rgba(8,13,26,0)', composite = 'screen') {
+    ctx.save();
+    ctx.globalCompositeOperation = composite;
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    grad.addColorStop(0, innerColor);
+    grad.addColorStop(1, outerColor);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawAtmosphericHaze(ctx, yTop, height, color = 'rgba(16, 26, 42, 0.45)') {
+    const grad = ctx.createLinearGradient(0, yTop, 0, yTop + height);
+    grad.addColorStop(0, 'rgba(8, 13, 26, 0)');
+    grad.addColorStop(0.5, color);
+    grad.addColorStop(1, 'rgba(8, 13, 26, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, yTop, 1920, height);
+  }
+
+  drawVignette(ctx, strength = 0.62) {
+    ctx.save();
+    const grad = ctx.createRadialGradient(960, 540, 460, 960, 540, 1180);
+    grad.addColorStop(0, 'rgba(8, 13, 26, 0)');
+    grad.addColorStop(0.7, `rgba(8, 13, 26, ${(strength * 0.45).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(4, 7, 15, ${strength.toFixed(3)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1920, 1080);
+    ctx.restore();
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 3: CAMERA SYSTEM (Smooth Eased Virtual Camera + Parallax Factor)
+ * ---------------------------------------------------------------------------- */
+class Camera {
+  constructor() {
+    this.x = 0;
+    this.y = 0;
+    this.zoom = 1.0;
+    this.tilt = 0; // radians
+    this.focusBoost = 0;
+  }
+
+  update(x, y, zoom, tilt = 0, focusBoost = 0) {
+    this.x = x;
+    this.y = y;
+    this.zoom = zoom;
+    this.tilt = tilt;
+    this.focusBoost = focusBoost;
+  }
+
+  applyLayerTransform(ctx, parallaxFactor = 1.0) {
+    ctx.save();
+    ctx.translate(960, 540);
+    const effectiveZoom = 1 + (this.zoom - 1) * (0.35 + 0.65 * parallaxFactor);
+    ctx.scale(effectiveZoom, effectiveZoom);
+    ctx.rotate(this.tilt * parallaxFactor);
+    ctx.translate(-960 - this.x * parallaxFactor, -540 - this.y * parallaxFactor);
+  }
+
+  restoreLayerTransform(ctx) {
+    ctx.restore();
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 4: PARTICLE SYSTEM (Deterministic Golden Embers, Dust & Mist)
+ * ---------------------------------------------------------------------------- */
+class ParticleSystem {
+  constructor() {
+    this.particles = [];
+    const rand = MathUtils.seededRandom(4043);
+    for (let i = 0; i < 110; i++) {
+      this.particles.push({
+        x: rand() * 1920,
+        y: rand() * 1080,
+        size: 1.2 + rand() * 3.4,
+        speedX: 12 + rand() * 32,
+        speedY: -10 - rand() * 26,
+        phase: rand() * Math.PI * 2,
+        freq: 0.8 + rand() * 1.8,
+        layer: rand() < 0.35 ? 0.4 : (rand() < 0.75 ? 1.0 : 1.4),
+        isEmber: rand() > 0.65
+      });
+    }
+  }
+
+  render(ctx, time, options = {}) {
+    const {
+      count = 75,
+      windX = 1.0,
+      riseY = 1.0,
+      alphaScale = 1.0,
+      crimsonMix = 0.15
+    } = options;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    for (let i = 0; i < Math.min(count, this.particles.length); i++) {
+      const p = this.particles[i];
+      const px = ((p.x + time * p.speedX * windX * p.layer) % 2040 + 2040) % 2040 - 60;
+      const py = ((p.y + time * p.speedY * riseY * p.layer + Math.sin(time * p.freq + p.phase) * 18) % 1160 + 1160) % 1160 - 40;
+      const twinkle = 0.45 + 0.55 * Math.sin(time * p.freq * 2.2 + p.phase);
+      const alpha = twinkle * alphaScale * (p.layer > 1 ? 0.85 : 0.6);
+
+      if (alpha <= 0.02) continue;
+
+      const isRed = p.isEmber && (i % 10 < crimsonMix * 10);
+      const coreColor = isRed ? `rgba(231, 70, 61, ${alpha.toFixed(3)})` : `rgba(255, 240, 194, ${alpha.toFixed(3)})`;
+      const haloColor = isRed ? `rgba(255, 184, 77, ${(alpha * 0.35).toFixed(3)})` : `rgba(255, 184, 77, ${(alpha * 0.32).toFixed(3)})`;
+
+      ctx.fillStyle = haloColor;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * 2.8 * p.layer, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = coreColor;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * p.layer, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 5: CHARACTER RIG & ARTICULATED ANIMATION SYSTEM
+ * - Detailed Trưng Trắc & Trưng Nhị rigs with Bronze Drum (Trống Đồng) armor,
+ *   crimson cloaks, articulated head/neck/eyes/brows/mouth/hair/torso/arms/hands/legs
+ * - Articulated War Elephant (Voi chiến) with 4-leg gait cycle, trunk, ears, howdah
+ * - Secondary Crowd / Soldiers / Farmers / Dong Han Cavalry
+ * ---------------------------------------------------------------------------- */
+class CharacterSystem {
+  // Helper: Draw Đông Sơn Bronze Drum Sunburst Medallion on Armor
+  static drawDongSonMedallion(ctx, x, y, r, glow = 0.3) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Central star rays
+    const rays = 8;
+    ctx.fillStyle = glow > 0.4 ? PALETTE.hlOrange : PALETTE.goldBronze;
+    ctx.beginPath();
+    for (let i = 0; i < rays * 2; i++) {
+      const rad = i % 2 === 0 ? r * 0.52 : r * 0.2;
+      const a = (i * Math.PI) / rays;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  /**
+   * Articulated Heroine Renderer (Trưng Trắc & Trưng Nhị)
+   * Supports full body or close-up portrait mode with expressive facial rigging
+   */
+  static drawHeroine(ctx, opts) {
+    const {
+      who = 'trac', // 'trac' | 'nhi'
+      x = 960,
+      y = 700,
+      scale = 1.0,
+      facing = 1, // 1 = right, -1 = left
+      time = 0,
+      expression = 'determined', // 'calm' | 'pensive' | 'grief' | 'determined' | 'stern' | 'proud' | 'focused' | 'surprised'
+      pose = 'standing', // 'standing' | 'oath' | 'riding' | 'enthroned' | 'walking'
+      armRightAngle = null,
+      armLeftAngle = null,
+      headPitch = 0, // positive = look down, negative = look up
+      headTilt = 0,
+      windStrength = 1.0,
+      rimLight = 0.85,
+      eyeGlow = 0
+    } = opts;
+
+    const isTrac = who === 'trac';
+    const breath = Math.sin(time * (isTrac ? 2.1 : 2.35)) * 3.2;
+    const walkPhase = pose === 'walking' ? time * 4.5 : 0;
+    const rideBob = pose === 'riding' ? Math.sin(time * 2.4) * 5.0 : 0;
+
+    // Blinking cycle (deterministic periodic natural blink)
+    const blinkCycle = (time * 0.37 + (isTrac ? 0 : 1.7)) % 4.2;
+    const eyeOpen = blinkCycle > 4.04 ? Math.abs(blinkCycle - 4.12) / 0.08 : 1.0;
+
+    ctx.save();
+    ctx.translate(x, y + rideBob);
+    ctx.scale(scale * facing, scale);
+
+    // 1. FLOWING CRIMSON CLOAK (Back Layer - Multi-segment Bézier wave)
+    const capeWave1 = Math.sin(time * 3.1 * windStrength) * 26 * windStrength;
+    const capeWave2 = Math.cos(time * 2.4 * windStrength + 1.1) * 34 * windStrength;
+    const capeSpread = pose === 'oath' ? 42 : (pose === 'riding' ? 55 : 22);
+
+    ctx.save();
+    const capeGrad = ctx.createLinearGradient(-30, -210, -140 - capeSpread, 40);
+    capeGrad.addColorStop(0, '#7A1618');
+    capeGrad.addColorStop(0.55, '#B22424');
+    capeGrad.addColorStop(1, '#E7463D');
+    ctx.fillStyle = capeGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.0;
+
+    ctx.beginPath();
+    ctx.moveTo(-22, -218 + breath * 0.5);
+    ctx.bezierCurveTo(
+      -85 - capeSpread * 0.5, -150 + capeWave1 * 0.4,
+      -125 - capeSpread + capeWave1, -40,
+      -135 - capeSpread + capeWave2, 35
+    );
+    ctx.quadraticCurveTo(-70 + capeWave1 * 0.5, 48, -15, 28);
+    ctx.lineTo(18, -212 + breath * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner gold lining fold on cloak
+    ctx.strokeStyle = 'rgba(232, 199, 126, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -205);
+    ctx.quadraticCurveTo(-80 - capeSpread * 0.4 + capeWave1 * 0.5, -80, -95 - capeSpread * 0.7 + capeWave2 * 0.8, 34);
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. LONG BLACK HAIR (Back Layer)
+    const hairSway = Math.sin(time * 2.8 * windStrength + 0.6) * 18 * windStrength;
+    ctx.save();
+    ctx.fillStyle = '#0B0F1A';
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-16, -268 + breath * 0.6);
+    ctx.bezierCurveTo(
+      -52, -225,
+      -62 + hairSway * 0.6, -155,
+      -54 + hairSway, -95
+    );
+    ctx.quadraticCurveTo(-30 + hairSway * 0.5, -108, -12, -165);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. LEGS & ARMORED SKIRT / TUNIC (Pose-dependent)
+    if (pose !== 'riding' && pose !== 'enthroned') {
+      const leftLegAngle = pose === 'walking' ? Math.sin(walkPhase) * 0.28 : -0.04;
+      const rightLegAngle = pose === 'walking' ? -Math.sin(walkPhase) * 0.28 : 0.05;
+
+      // Back Leg
+      ctx.save();
+      ctx.translate(-10, -85);
+      ctx.rotate(leftLegAngle);
+      ctx.fillStyle = '#121B2D';
+      ctx.strokeStyle = PALETTE.goldDark;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-11, 0, 22, 95, 6);
+      ctx.fill();
+      ctx.stroke();
+      // Bronze greave
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.fillRect(-10, 46, 20, 42);
+      ctx.strokeRect(-10, 46, 20, 42);
+      ctx.restore();
+
+      // Front Leg
+      ctx.save();
+      ctx.translate(12, -85);
+      ctx.rotate(rightLegAngle);
+      ctx.fillStyle = '#162136';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.roundRect(-11, 0, 23, 98, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.goldBronze;
+      ctx.fillRect(-10, 48, 21, 44);
+      ctx.strokeRect(-10, 48, 21, 44);
+      ctx.restore();
+    } else if (pose === 'enthroned') {
+      // Regal seated robe drapery
+      ctx.save();
+      const robeGrad = ctx.createLinearGradient(0, -105, 0, 45);
+      robeGrad.addColorStop(0, '#8E1B1E');
+      robeGrad.addColorStop(1, '#101A2A');
+      ctx.fillStyle = robeGrad;
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-36, -105);
+      ctx.lineTo(42, -105);
+      ctx.lineTo(58, 38);
+      ctx.lineTo(-48, 38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Gold center sash
+      ctx.fillStyle = PALETTE.goldBronze;
+      ctx.fillRect(-10, -102, 22, 138);
+      ctx.strokeStyle = PALETTE.hlWhite;
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(-10, -102, 22, 138);
+      ctx.restore();
+    }
+
+    // 4. BACK ARM (Left Arm)
+    const defaultLeftArm = pose === 'oath' ? -0.35 : (pose === 'riding' ? -0.55 : 0.15 + Math.sin(time * 1.8) * 0.04);
+    const lArmRot = armLeftAngle !== null ? armLeftAngle : defaultLeftArm;
+    ctx.save();
+    ctx.translate(22, -206 + breath * 0.6);
+    ctx.rotate(lArmRot);
+    // Shoulder pauldrons
+    ctx.fillStyle = PALETTE.goldDark;
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 14, 18, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Upper + Lower arm
+    ctx.fillStyle = '#1B2538';
+    ctx.beginPath();
+    ctx.roundRect(-8, 12, 16, 68, 7);
+    ctx.fill();
+    ctx.stroke();
+    // Bracer
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.fillRect(-8, 48, 16, 26);
+    // Hand
+    ctx.fillStyle = '#E8C77E';
+    ctx.beginPath();
+    ctx.arc(0, 84, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 5. TORSO & VIETNAMESE BRONZE ARMOR
+    ctx.save();
+    ctx.translate(0, breath * 0.5);
+
+    // Armored Tasset / Skirt Panels
+    ctx.fillStyle = '#141E30';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-26, -125);
+    ctx.lineTo(28, -125);
+    ctx.lineTo(38, -42);
+    ctx.lineTo(-34, -42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold decorative border trim on skirt
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-31, -50);
+    ctx.lineTo(35, -50);
+    ctx.moveTo(0, -122);
+    ctx.lineTo(2, -43);
+    ctx.stroke();
+
+    // Main Chest Cuirass
+    const armorGrad = ctx.createLinearGradient(-28, -220, 32, -120);
+    armorGrad.addColorStop(0, PALETTE.goldDark);
+    armorGrad.addColorStop(0.45, PALETTE.goldBronze);
+    armorGrad.addColorStop(1, '#7D5828');
+    ctx.fillStyle = armorGrad;
+    ctx.strokeStyle = PALETTE.hlWhite;
+    ctx.lineWidth = 1.8;
+
+    ctx.beginPath();
+    ctx.moveTo(-27, -216);
+    ctx.quadraticCurveTo(0, -224, 27, -216);
+    ctx.lineTo(23, -125);
+    ctx.quadraticCurveTo(0, -118, -23, -125);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crimson Belt & Gold Buckle
+    ctx.fillStyle = PALETTE.hlCrimson;
+    ctx.fillRect(-24, -134, 48, 13);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.strokeRect(-24, -134, 48, 13);
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.fillRect(-8, -136, 16, 17);
+
+    // Đông Sơn Bronze Drum Motif on Chest (and Shoulder for Trưng Nhị)
+    CharacterSystem.drawDongSonMedallion(ctx, 4, -176, isTrac ? 17 : 14, rimLight);
+
+    // Neck & Collar
+    ctx.fillStyle = '#DFBA74';
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-9, -236, 18, 22, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // High Lac Viet Collar
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-16, -219);
+    ctx.lineTo(0, -206);
+    ctx.lineTo(18, -219);
+    ctx.stroke();
+    ctx.restore();
+
+    // 6. ARTICULATED HEAD, HAIR BUN, CROWN & EXPRESSIVE FACE
+    ctx.save();
+    ctx.translate(2, -242 + breath * 0.65);
+    ctx.rotate(headPitch + headTilt + Math.sin(time * 1.4) * 0.015);
+
+    // Hair Bun / Topknot (Búi cao)
+    ctx.fillStyle = '#090D18';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 1.8;
+    if (isTrac) {
+      // Trưng Trắc: High regal bun with golden hairpin (trâm cài vàng) & diadem
+      ctx.beginPath();
+      ctx.arc(-6, -34, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Golden Hairpin
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-26, -26);
+      ctx.lineTo(16, -42);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.hlWhite;
+      ctx.beginPath();
+      ctx.arc(17, -42.5, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Trưng Nhị: High dynamic ponytail / top bun
+      ctx.beginPath();
+      ctx.arc(-9, -31, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // Dynamic ponytail ribbon
+      ctx.fillStyle = PALETTE.hlCrimson;
+      ctx.beginPath();
+      ctx.moveTo(-16, -30);
+      ctx.quadraticCurveTo(-45 + hairSway * 0.5, -25, -52 + hairSway, 12);
+      ctx.quadraticCurveTo(-36 + hairSway * 0.4, -8, -18, -22);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Face Silhouette (Three-quarter noble profile)
+    const faceGrad = ctx.createLinearGradient(-16, -24, 22, 16);
+    faceGrad.addColorStop(0, '#C89B54');
+    faceGrad.addColorStop(0.55, '#E8C77E');
+    faceGrad.addColorStop(1, '#FFF0C2');
+    ctx.fillStyle = faceGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 1.9;
+
+    ctx.beginPath();
+    ctx.moveTo(-14, -22);
+    ctx.quadraticCurveTo(6, -28, 17, -15); // Forehead
+    ctx.lineTo(19, -5); // Brow ridge
+    ctx.lineTo(22, 3);  // Nose bridge & tip
+    ctx.lineTo(18, 6);  // Philtrum
+    ctx.lineTo(18, 12); // Lips
+    ctx.quadraticCurveTo(15, 22, 3, 23); // Chin & jawline
+    ctx.quadraticCurveTo(-13, 18, -16, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Hairline framing face
+    ctx.fillStyle = '#090D18';
+    ctx.beginPath();
+    ctx.moveTo(-15, -18);
+    ctx.quadraticCurveTo(-2, -26, 14, -19);
+    ctx.quadraticCurveTo(2, -16, -6, -6);
+    ctx.quadraticCurveTo(-9, 8, -15, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    // Golden Forehead Band / Crown Diadem
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -17);
+    ctx.quadraticCurveTo(2, -22, 16, -15);
+    ctx.stroke();
+
+    // Earring (Hoa tai vàng cổ)
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.beginPath();
+    ctx.arc(-7, 10, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // FACIAL EXPRESSIONS (Eyebrow, Eye, Mouth)
+    let browAngle = 0;
+    let browY = -9;
+    let mouthCurve = 0;
+    let mouthOpen = 0;
+
+    switch (expression) {
+      case 'grief':
+        browAngle = -0.25;
+        browY = -8;
+        mouthCurve = -2.2;
+        break;
+      case 'pensive':
+        browAngle = -0.1;
+        browY = -8.5;
+        mouthCurve = -0.8;
+        break;
+      case 'determined':
+      case 'stern':
+      case 'focused':
+        browAngle = 0.24;
+        browY = -7.8;
+        mouthCurve = -0.5;
+        break;
+      case 'proud':
+        browAngle = 0.08;
+        browY = -9.5;
+        mouthCurve = 2.4;
+        break;
+      case 'surprised':
+        browAngle = -0.15;
+        browY = -11.5;
+        mouthOpen = 2.5;
+        break;
+      default: // calm
+        browAngle = 0.04;
+        browY = -9;
+        mouthCurve = 0.8;
+    }
+
+    // Eyebrow
+    ctx.save();
+    ctx.translate(11, browY);
+    ctx.rotate(browAngle);
+    ctx.strokeStyle = '#090D18';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.quadraticCurveTo(0, -1.5, 6, 0.5);
+    ctx.stroke();
+    ctx.restore();
+
+    // Eye
+    ctx.save();
+    ctx.translate(11, -3.5);
+    if (eyeOpen > 0.15) {
+      // Eye sclera & iris
+      ctx.fillStyle = '#FFF0C2';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.5, 2.6 * eyeOpen, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = eyeGlow > 0.2 ? PALETTE.hlOrange : '#101A2A';
+      ctx.beginPath();
+      ctx.arc(1.2, 0, 2.1 * Math.min(1, eyeOpen), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Catchlight
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(1.9, -0.7, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Closed eyelid
+      ctx.strokeStyle = '#090D18';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 0.5);
+      ctx.quadraticCurveTo(0, 1.8, 4.5, 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Mouth
+    ctx.strokeStyle = '#7A1618';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(12, 11.5);
+    ctx.quadraticCurveTo(15.5, 11.5 + mouthCurve, 18.5, 11.2);
+    if (mouthOpen > 0) {
+      ctx.quadraticCurveTo(15.5, 11.5 + mouthOpen, 12, 11.5);
+    }
+    ctx.stroke();
+
+    ctx.restore(); // End Head
+
+    // 7. FRONT ARM (Right Arm - Sword / Oath / Rein)
+    const defaultRightArm = pose === 'oath'
+      ? -2.35 + Math.sin(time * 2.5) * 0.04 // Raised high in solemn oath
+      : (pose === 'riding' ? -0.75 + Math.sin(time * 2.4) * 0.05 : -0.18 + Math.sin(time * 1.9 + 1) * 0.04);
+    const rArmRot = armRightAngle !== null ? armRightAngle : defaultRightArm;
+
+    ctx.save();
+    ctx.translate(-16, -206 + breath * 0.6);
+    ctx.rotate(rArmRot);
+
+    // Ornate Bronze Pauldron (Giáp vai)
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.strokeStyle = PALETTE.hlWhite;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 16, 20, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (!isTrac) {
+      CharacterSystem.drawDongSonMedallion(ctx, 0, 5, 9, rimLight);
+    }
+
+    // Arm sleeve
+    ctx.fillStyle = '#182338';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.roundRect(-8, 14, 16, 70, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Golden Wrist Bracer
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.fillRect(-8.5, 52, 17, 26);
+    ctx.strokeRect(-8.5, 52, 17, 26);
+
+    // Hand
+    ctx.fillStyle = '#E8C77E';
+    ctx.beginPath();
+    ctx.arc(0, 86, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Ceremonial Ancient Lac Viet Bronze Sword (Kiếm cổ) when in oath / standing / riding
+    if (pose === 'oath' || pose === 'riding') {
+      ctx.save();
+      ctx.translate(0, 86);
+      ctx.rotate(pose === 'oath' ? 0.12 : 0.65);
+      // Hilt
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.fillRect(-3, -14, 6, 28);
+      // Crossguard
+      ctx.fillStyle = PALETTE.hlOrange;
+      ctx.fillRect(-13, 10, 26, 5);
+      // Blade
+      const bladeGrad = ctx.createLinearGradient(0, 15, 0, 155);
+      bladeGrad.addColorStop(0, PALETTE.goldWarm);
+      bladeGrad.addColorStop(0.5, PALETTE.hlWhite);
+      bladeGrad.addColorStop(1, PALETTE.goldBronze);
+      ctx.fillStyle = bladeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, 15);
+      ctx.lineTo(5.5, 15);
+      ctx.lineTo(2.5, 145);
+      ctx.lineTo(0, 162);
+      ctx.lineTo(-2.5, 145);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.restore(); // End Front Arm
+
+    // 8. GOLDEN RIM LIGHT OUTLINE HIGHLIGHT
+    if (rimLight > 0.1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = `rgba(255, 240, 194, ${(rimLight * 0.42).toFixed(3)})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(18, -264);
+      ctx.quadraticCurveTo(28, -235, 28, -125);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Articulated War Elephant (Voi Chiến) with 4-leg gait cycle, trunk, tusks, howdah
+   */
+  static drawWarElephant(ctx, opts) {
+    const {
+      x = 960,
+      y = 820,
+      scale = 1.0,
+      facing = 1,
+      time = 0,
+      walkSpeed = 1.0,
+      riderTrac = true,
+      riderNhi = true,
+      windStrength = 1.0
+    } = opts;
+
+    const stride = time * 2.4 * walkSpeed;
+    const bodyBob = Math.abs(Math.sin(stride)) * -7;
+    const bodyPitch = Math.sin(stride * 2) * 0.015;
+
+    ctx.save();
+    ctx.translate(x, y + bodyBob);
+    ctx.scale(scale * facing, scale);
+    ctx.rotate(bodyPitch);
+
+    // Ground Shadow
+    ctx.fillStyle = 'rgba(4, 7, 15, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(0, 130 - bodyBob, 210, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Helper for Elephant Leg
+    const drawLeg = (lx, ly, phase, isBack) => {
+      const swing = Math.sin(stride + phase) * 0.24;
+      const lift = Math.max(0, Math.cos(stride + phase)) * -10;
+      ctx.save();
+      ctx.translate(lx, ly + lift);
+      ctx.rotate(swing);
+      ctx.fillStyle = isBack ? '#101828' : '#182338';
+      ctx.strokeStyle = isBack ? PALETTE.goldDark : PALETTE.goldBronze;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-24, 0);
+      ctx.lineTo(24, 0);
+      ctx.lineTo(20, 128);
+      ctx.lineTo(-20, 128);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Golden Anklet Ring
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-20, 114);
+      ctx.lineTo(20, 114);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    // Far-side Legs
+    drawLeg(-105, 0, Math.PI, true);
+    drawLeg(95, 0, 0, true);
+
+    // Tail
+    ctx.save();
+    ctx.translate(-175, -65);
+    ctx.rotate(Math.sin(time * 3.2) * 0.15);
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-22, 45, -14, 95);
+    ctx.stroke();
+    ctx.restore();
+
+    // Massive Elephant Torso
+    const bodyGrad = ctx.createLinearGradient(-180, -165, 190, 45);
+    bodyGrad.addColorStop(0, '#101A2A');
+    bodyGrad.addColorStop(0.5, '#1D293E');
+    bodyGrad.addColorStop(1, '#26354E');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 3.0;
+
+    ctx.beginPath();
+    ctx.moveTo(-175, -55);
+    ctx.bezierCurveTo(-185, -145, -75, -175, 45, -162);
+    ctx.bezierCurveTo(115, -155, 165, -135, 185, -75);
+    ctx.bezierCurveTo(192, -15, 155, 35, 95, 35);
+    ctx.lineTo(-105, 35);
+    ctx.bezierCurveTo(-155, 35, -175, -10, -175, -55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Royal Crimson & Bronze Caparison Blanket (Tấm phủ lưng voi)
+    const blanketGrad = ctx.createLinearGradient(-90, -160, 75, 25);
+    blanketGrad.addColorStop(0, '#6B1316');
+    blanketGrad.addColorStop(0.5, '#B22424');
+    blanketGrad.addColorStop(1, '#8E1B1E');
+    ctx.fillStyle = blanketGrad;
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-95, -152);
+    ctx.quadraticCurveTo(-5, -164, 78, -148);
+    ctx.lineTo(88, 12);
+    ctx.quadraticCurveTo(-5, 24, -102, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Bronze Drum Emblem on Elephant Blanket
+    CharacterSystem.drawDongSonMedallion(ctx, -8, -68, 36, 0.7);
+
+    // Near-side Legs
+    drawLeg(-95, 5, 0, false);
+    drawLeg(105, 5, Math.PI, false);
+
+    // Elephant Head, Ear, Trunk & Golden Tusks
+    ctx.save();
+    ctx.translate(162, -92);
+    ctx.rotate(Math.sin(stride) * 0.04);
+
+    // Cranium
+    ctx.fillStyle = '#1D293E';
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(10, -10, 62, -Math.PI * 0.85, Math.PI * 0.45);
+    ctx.fill();
+    ctx.stroke();
+
+    // Golden Forehead Armor Plate (Giáp đầu voi)
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.strokeStyle = PALETTE.hlWhite;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(15, -66);
+    ctx.quadraticCurveTo(58, -42, 66, 8);
+    ctx.lineTo(35, 12);
+    ctx.quadraticCurveTo(30, -28, 8, -52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Articulated Trunk
+    const trunkCurl = Math.sin(time * 2.1) * 16;
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.6;
+    ctx.fillStyle = '#192438';
+    ctx.beginPath();
+    ctx.moveTo(58, 4);
+    ctx.bezierCurveTo(95, 25, 105 + trunkCurl, 95, 78 + trunkCurl * 1.3, 145);
+    ctx.quadraticCurveTo(64 + trunkCurl * 1.2, 152, 60 + trunkCurl, 136);
+    ctx.bezierCurveTo(75 + trunkCurl * 0.6, 85, 65, 38, 34, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Ivory & Gold-Ringed Tusks (Ngà voi bọc đồng)
+    ctx.fillStyle = PALETTE.hlWhite;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(42, 24);
+    ctx.quadraticCurveTo(118, 44, 158, -6);
+    ctx.quadraticCurveTo(116, 26, 48, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold rings on tusk
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(96, 22);
+    ctx.lineTo(94, 32);
+    ctx.moveTo(124, 14);
+    ctx.lineTo(123, 22);
+    ctx.stroke();
+
+    // Flapping Ear
+    const earFlap = Math.sin(time * 2.8) * 0.08;
+    ctx.save();
+    ctx.translate(-18, -12);
+    ctx.rotate(earFlap);
+    ctx.fillStyle = '#151F30';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(-12, 14, 28, 44, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Elephant Eye
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.beginPath();
+    ctx.arc(34, -14, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore(); // End Elephant Head
+
+    // Wooden & Bronze Howdah (Bành voi) + Riders
+    ctx.fillStyle = PALETTE.goldDark;
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-68, -182, 122, 34, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    if (riderNhi) {
+      CharacterSystem.drawHeroine(ctx, {
+        who: 'nhi',
+        x: -32,
+        y: -158,
+        scale: 0.78,
+        facing: 1,
+        time,
+        expression: 'determined',
+        pose: 'riding',
+        windStrength
+      });
+    }
+    if (riderTrac) {
+      CharacterSystem.drawHeroine(ctx, {
+        who: 'trac',
+        x: 24,
+        y: -155,
+        scale: 0.82,
+        facing: 1,
+        time,
+        expression: 'proud',
+        pose: 'riding',
+        windStrength
+      });
+    }
+
+    ctx.restore();
+  }
+
+  /**
+   * Secondary Crowd / Insurgents / Farmers / Dong Han Soldiers
+   */
+  static drawCrowdFigure(ctx, opts) {
+    const {
+      x, y, scale = 1, facing = 1, time = 0, phase = 0,
+      role = 'rebel', // 'farmer' | 'rebel' | 'cheering' | 'han_soldier'
+      hasFlag = false,
+      hasSpear = false
+    } = opts;
+
+    const bob = Math.sin(time * 3.0 + phase) * 2.5;
+    const armWave = role === 'cheering'
+      ? -2.2 + Math.sin(time * 5.0 + phase) * 0.25
+      : (role === 'farmer' ? 0.4 + Math.sin(time * 2.4 + phase) * 0.35 : -0.3 + Math.sin(time * 3.2 + phase) * 0.1);
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(scale * facing, scale);
+
+    // Body silhouette with golden line art
+    ctx.fillStyle = role === 'han_soldier' ? '#141B29' : '#182235';
+    ctx.strokeStyle = role === 'han_soldier' ? '#8C6A3B' : PALETTE.goldBronze;
+    ctx.lineWidth = 1.6;
+
+    // Torso & tunic
+    ctx.beginPath();
+    ctx.moveTo(-14, -95);
+    ctx.lineTo(14, -95);
+    ctx.lineTo(18, -32);
+    ctx.lineTo(-18, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Legs
+    const step = (role === 'rebel' || role === 'han_soldier') ? Math.sin(time * 4.2 + phase) * 6 : 0;
+    ctx.beginPath();
+    ctx.moveTo(-8, -32);
+    ctx.lineTo(-10 - step, 0);
+    ctx.moveTo(8, -32);
+    ctx.lineTo(10 + step, 0);
+    ctx.stroke();
+
+    // Head & Traditional Headscarf (Khăn rìu / Nón lá)
+    ctx.fillStyle = PALETTE.goldWarm;
+    ctx.beginPath();
+    ctx.arc(0, -108, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (role === 'farmer') {
+      // Conical Hat (Nón lá cổ)
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.beginPath();
+      ctx.moveTo(-22, -110);
+      ctx.lineTo(0, -126);
+      ctx.lineTo(22, -110);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (role === 'han_soldier') {
+      // Han Helmet
+      ctx.fillStyle = '#253147';
+      ctx.beginPath();
+      ctx.arc(0, -111, 11.5, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      // Lac Viet Warrior Headband
+      ctx.strokeStyle = PALETTE.hlCrimson;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, -112);
+      ctx.lineTo(10, -112);
+      ctx.stroke();
+    }
+
+    // Raised / Active Arm + Weapon / Banner
+    ctx.save();
+    ctx.translate(8, -88);
+    ctx.rotate(armWave);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 38);
+    ctx.stroke();
+
+    if (hasSpear) {
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, -45);
+      ctx.lineTo(0, 75);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.hlWhite;
+      ctx.beginPath();
+      ctx.moveTo(-4, -45);
+      ctx.lineTo(0, -60);
+      ctx.lineTo(4, -45);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (hasFlag) {
+      // Pole
+      ctx.strokeStyle = PALETTE.goldWarm;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -85);
+      ctx.lineTo(0, 65);
+      ctx.stroke();
+      // Waving Crimson Banner
+      const fw = Math.sin(time * 5.2 + phase) * 10;
+      ctx.fillStyle = PALETTE.hlCrimson;
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -84);
+      ctx.quadraticCurveTo(28, -88 + fw, 56, -74 - fw * 0.5);
+      ctx.lineTo(52, -46 - fw * 0.5);
+      ctx.quadraticCurveTo(26, -56 + fw, 0, -52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.restore();
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 6: BACKGROUND & ENVIRONMENT PAINTER (3+ Parallax Layers per Scene)
+ * ---------------------------------------------------------------------------- */
+class BackgroundSystem {
+  static drawSkyBackdrop(ctx, topColor = '#080D1A', midColor = '#101A2A', botColor = '#1D2432') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 1080);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(0.55, midColor);
+    grad.addColorStop(1, botColor);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-200, -100, 2320, 1280);
+  }
+
+  static drawDistantMountains(ctx, baseY, amplitude, seed, fillStyle, strokeStyle) {
+    const rand = MathUtils.seededRandom(seed);
+    ctx.save();
+    ctx.fillStyle = fillStyle;
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-250, 1150);
+    ctx.lineTo(-250, baseY);
+    for (let x = -250; x <= 2200; x += 140) {
+      const peakY = baseY - (0.35 + rand() * 0.65) * amplitude;
+      ctx.quadraticCurveTo(x + 70, peakY, x + 140, baseY - rand() * amplitude * 0.35);
+    }
+    ctx.lineTo(2200, 1150);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  static drawDriftingClouds(ctx, time, yBase, count, color = 'rgba(213, 166, 83, 0.14)') {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = 'rgba(16, 26, 42, 0.45)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < count; i++) {
+      const cx = ((i * 420 + time * (14 + (i % 3) * 6)) % 2400) - 240;
+      const cy = yBase + Math.sin(i * 2.3) * 65;
+      ctx.beginPath();
+      ctx.moveTo(cx - 110, cy + 16);
+      ctx.quadraticCurveTo(cx - 85, cy - 18, cx - 35, cy - 12);
+      ctx.quadraticCurveTo(cx + 5, cy - 36, cx + 55, cy - 10);
+      ctx.quadraticCurveTo(cx + 105, cy - 16, cx + 125, cy + 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Ancient Vietnamese Thatched House (Nhà tranh cổ)
+  static drawThatchedHouse(ctx, x, y, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Walls
+    ctx.fillStyle = '#141D2E';
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-85, -75, 170, 75);
+    ctx.strokeRect(-85, -75, 170, 75);
+
+    // Doorway with warm lantern glow
+    ctx.fillStyle = 'rgba(255, 184, 77, 0.22)';
+    ctx.fillRect(-18, -52, 36, 52);
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.strokeRect(-18, -52, 36, 52);
+
+    // Thatched Roof (Mái tranh)
+    ctx.fillStyle = '#1E2738';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-115, -72);
+    ctx.lineTo(-65, -135);
+    ctx.lineTo(65, -135);
+    ctx.lineTo(115, -72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Thatch line texture
+    ctx.strokeStyle = 'rgba(232, 199, 126, 0.35)';
+    ctx.lineWidth = 1.1;
+    for (let i = -80; i <= 80; i += 20) {
+      ctx.beginPath();
+      ctx.moveTo(i * 0.65, -132);
+      ctx.lineTo(i * 1.15, -74);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Swaying Bamboo Grove (Lũy tre làng)
+  static drawBambooCluster(ctx, x, y, scale, time, wind = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const stalks = [-28, -12, 4, 20, 34];
+    stalks.forEach((sx, idx) => {
+      const sway = Math.sin(time * 2.2 * wind + idx * 0.9) * (16 + idx * 3);
+      ctx.strokeStyle = idx % 2 === 0 ? PALETTE.goldBronze : PALETTE.goldDark;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.quadraticCurveTo(sx + sway * 0.4, -140, sx + sway, -280);
+      ctx.stroke();
+
+      // Bamboo nodes & golden leaves
+      for (let h = 60; h <= 260; h += 50) {
+        const ratio = h / 280;
+        const nx = sx + sway * ratio * ratio;
+        const ny = -h;
+        ctx.beginPath();
+        ctx.moveTo(nx - 4, ny);
+        ctx.lineTo(nx + 4, ny);
+        ctx.stroke();
+
+        // Leaf blades
+        ctx.fillStyle = 'rgba(213, 166, 83, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(nx + 14, ny - 6, 14, 3, -0.35 + sway * 0.01, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  // Rice Paddy Waves (Ruộng lúa)
+  static drawRiceFields(ctx, yStart, time, wind = 1.0) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, yStart, 0, 1080);
+    grad.addColorStop(0, '#121C2E');
+    grad.addColorStop(1, '#080D1A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-200, yStart, 2320, 1080 - yStart);
+
+    // Golden rice stalks rippling in wind
+    for (let row = 0; row < 5; row++) {
+      const ry = yStart + 24 + row * 48;
+      ctx.strokeStyle = row % 2 === 0 ? 'rgba(213, 166, 83, 0.45)' : 'rgba(169, 124, 66, 0.35)';
+      ctx.lineWidth = 1.5;
+      for (let rx = -100; rx < 2050; rx += 22) {
+        const wave = Math.sin(time * 3.1 * wind + rx * 0.015 + row) * 9;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.quadraticCurveTo(rx + wave * 0.5, ry - 14, rx + wave, ry - 26);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  // Giant Waving War Banner (Cờ khởi nghĩa đỏ thẫm viền vàng)
+  static drawWarFlag(ctx, x, y, width, height, time, wind = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Golden Spearhead Flagpole
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, 480);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.beginPath();
+    ctx.moveTo(-10, 0);
+    ctx.lineTo(0, -34);
+    ctx.lineTo(10, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    // Multi-wave cloth simulation
+    const segs = 18;
+    const stepX = width / segs;
+    const topPts = [];
+    const botPts = [];
+
+    for (let i = 0; i <= segs; i++) {
+      const ratio = i / segs;
+      const px = i * stepX;
+      const wave = Math.sin(time * 4.5 * wind - ratio * 5.2) * (28 * ratio * wind)
+                 + Math.cos(time * 2.8 * wind - ratio * 3.0) * (10 * ratio);
+      topPts.push({ x: px, y: 12 + wave });
+      botPts.push({ x: px, y: 12 + height + wave * 1.15 });
+    }
+
+    const flagGrad = ctx.createLinearGradient(0, 0, width, height);
+    flagGrad.addColorStop(0, '#9E1B1E');
+    flagGrad.addColorStop(0.5, '#E7463D');
+    flagGrad.addColorStop(1, '#B82524');
+
+    ctx.fillStyle = flagGrad;
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 3.2;
+
+    ctx.beginPath();
+    ctx.moveTo(topPts[0].x, topPts[0].y);
+    for (let i = 1; i <= segs; i++) ctx.lineTo(topPts[i].x, topPts[i].y);
+    for (let i = segs; i >= 0; i--) ctx.lineTo(botPts[i].x, botPts[i].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Golden Đông Sơn Sunburst Emblem on Flag
+    const midIdx = Math.floor(segs * 0.42);
+    const centerY = (topPts[midIdx].y + botPts[midIdx].y) * 0.5;
+    CharacterSystem.drawDongSonMedallion(ctx, topPts[midIdx].x, centerY, height * 0.24, 0.9);
+
+    ctx.restore();
+  }
+
+  // Ancient Luy Lâu Citadel Fortress (Thành cổ Luy Lâu)
+  static drawLuyLauCitadel(ctx, x, y, scale, flagProgress, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Main Citadel Ramparts
+    const wallGrad = ctx.createLinearGradient(0, -260, 0, 0);
+    wallGrad.addColorStop(0, '#1D293E');
+    wallGrad.addColorStop(1, '#0F1726');
+    ctx.fillStyle = wallGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.6;
+
+    // Lower Wall
+    ctx.beginPath();
+    ctx.moveTo(-460, 0);
+    ctx.lineTo(-420, -155);
+    ctx.lineTo(420, -155);
+    ctx.lineTo(460, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Crenellations (Tường thành răng cưa)
+    for (let bx = -400; bx <= 380; bx += 42) {
+      ctx.fillStyle = '#192336';
+      ctx.fillRect(bx, -175, 24, 20);
+      ctx.strokeRect(bx, -175, 24, 20);
+    }
+
+    // Central Arched Gate (Cổng thành)
+    ctx.fillStyle = '#080D1A';
+    ctx.beginPath();
+    ctx.arc(0, -65, 58, Math.PI, 0);
+    ctx.lineTo(58, 0);
+    ctx.lineTo(-58, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Watchtower Pavilion (Lầu canh cổ)
+    ctx.fillStyle = '#182234';
+    ctx.fillRect(-135, -245, 270, 70);
+    ctx.strokeRect(-135, -245, 270, 70);
+
+    // Curved Ancient Roof
+    ctx.fillStyle = '#232F46';
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-175, -242);
+    ctx.quadraticCurveTo(0, -270, 175, -242);
+    ctx.lineTo(130, -295);
+    ctx.quadraticCurveTo(0, -310, -130, -295);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Rising Red Flag atop Citadel
+    const flagY = MathUtils.lerp(-295, -455, flagProgress);
+    BackgroundSystem.drawWarFlag(ctx, 0, flagY, 150, 88, time, 1.15);
+
+    ctx.restore();
+  }
+
+  // Ancient Mê Linh Palace Interior (Cung điện Mê Linh)
+  static drawMeLinhPalace(ctx, time) {
+    // Pillars with golden Đông Sơn carvings
+    const pillarXs = [240, 560, 1360, 1680];
+    pillarXs.forEach(px => {
+      const pGrad = ctx.createLinearGradient(px - 36, 0, px + 36, 0);
+      pGrad.addColorStop(0, '#0E1624');
+      pGrad.addColorStop(0.5, '#253147');
+      pGrad.addColorStop(1, '#0E1624');
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(px - 34, 60, 68, 920);
+      ctx.strokeRect(px - 34, 60, 68, 920);
+
+      // Golden bands on pillars
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.beginPath();
+      ctx.moveTo(px - 34, 210); ctx.lineTo(px + 34, 210);
+      ctx.moveTo(px - 34, 820); ctx.lineTo(px + 34, 820);
+      ctx.stroke();
+    });
+
+    // Giant Bronze Drum Backdrop behind Throne
+    ctx.save();
+    ctx.translate(960, 460);
+    ctx.strokeStyle = 'rgba(213, 166, 83, 0.38)';
+    ctx.lineWidth = 3;
+    for (let r = 80; r <= 310; r += 46) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    CharacterSystem.drawDongSonMedallion(ctx, 0, 0, 140, 0.85);
+    ctx.restore();
+
+    // Royal Steps & Throne Dais
+    for (let s = 0; s < 4; s++) {
+      const w = 780 - s * 70;
+      const y = 890 - s * 28;
+      ctx.fillStyle = s % 2 === 0 ? '#182234' : '#212E45';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2;
+      ctx.fillRect(960 - w / 2, y, w, 28);
+      ctx.strokeRect(960 - w / 2, y, w, 28);
+    }
+
+    // Ornate Lac Viet Throne
+    ctx.fillStyle = '#2A181A';
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(875, 560, 170, 220, 16);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Ancient Giao Chỉ Map (Bản đồ cổ Giao Chỉ)
+  static drawGiaoChiMap(ctx, localT, time) {
+    ctx.save();
+    // Parchment-in-Navy stylized Bronze Map
+    const mapGrad = ctx.createRadialGradient(960, 540, 100, 960, 540, 950);
+    mapGrad.addColorStop(0, '#182438');
+    mapGrad.addColorStop(1, '#080D1A');
+    ctx.fillStyle = mapGrad;
+    ctx.fillRect(0, 0, 1920, 1080);
+
+    // Decorative Bronze Drum Compass Ring
+    ctx.strokeStyle = 'rgba(213, 166, 83, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(960, 540, 440, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(960, 540, 460, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Coastline & Red River Delta (Sông Hồng, Sông Đáy, Sông Mã)
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 3.2;
+    ctx.fillStyle = 'rgba(29, 36, 50, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(420, 140);
+    ctx.quadraticCurveTo(780, 160, 1180, 220);
+    ctx.quadraticCurveTo(1320, 340, 1240, 480); // Gulf of Tonkin coast
+    ctx.quadraticCurveTo(1120, 620, 1060, 780);
+    ctx.quadraticCurveTo(990, 920, 940, 980);
+    ctx.lineTo(420, 980);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // River Network
+    ctx.strokeStyle = 'rgba(232, 199, 126, 0.45)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(520, 260);
+    ctx.quadraticCurveTo(790, 380, 1210, 470);
+    ctx.moveTo(640, 210);
+    ctx.quadraticCurveTo(860, 340, 1180, 390);
+    ctx.moveTo(610, 520);
+    ctx.quadraticCurveTo(840, 610, 1090, 660);
+    ctx.stroke();
+
+    // Citadel Nodes
+    const nodes = [
+      { name: 'HÁT MÔN', x: 790, y: 375, activateAt: 0.05, isOrigin: true },
+      { name: 'MÊ LINH', x: 845, y: 325, activateAt: 0.22 },
+      { name: 'CỔ LOA', x: 935, y: 355, activateAt: 0.34 },
+      { name: 'CHU DIÊN', x: 870, y: 455, activateAt: 0.44 },
+      { name: 'CỬU CHÂN', x: 840, y: 650, activateAt: 0.56 },
+      { name: 'NHẬT NAM', x: 895, y: 825, activateAt: 0.66 },
+      { name: 'LUY LÂU (TRUNG TÂM ĐÔ HỘ)', x: 1055, y: 390, activateAt: 0.72, isTarget: true }
+    ];
+
+    const origin = nodes[0];
+
+    // Glowing Propagation Lines from Hát Môn
+    nodes.slice(1).forEach(node => {
+      const progress = MathUtils.clamp((localT - node.activateAt + 0.15) / 0.2, 0, 1);
+      if (progress > 0) {
+        const curX = MathUtils.lerp(origin.x, node.x, progress);
+        const curY = MathUtils.lerp(origin.y, node.y, progress);
+
+        ctx.save();
+        ctx.strokeStyle = node.isTarget ? PALETTE.hlCrimson : PALETTE.hlOrange;
+        ctx.lineWidth = node.isTarget ? 4.2 : 2.8;
+        ctx.shadowColor = PALETTE.hlOrange;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(curX, curY);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    // Draw Nodes & Labels
+    nodes.forEach(node => {
+      const active = localT >= node.activateAt;
+      const pulse = active ? 1 + 0.25 * Math.sin(time * 5 + node.x) : 1;
+
+      if (active) {
+        const glowColor = node.isTarget ? 'rgba(231, 70, 61, 0.45)' : 'rgba(255, 184, 77, 0.42)';
+        const grad = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, (node.isTarget ? 54 : 36) * pulse);
+        grad.addColorStop(0, glowColor);
+        grad.addColorStop(1, 'rgba(8,13,26,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, (node.isTarget ? 54 : 36) * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = active ? (node.isTarget ? PALETTE.hlCrimson : PALETTE.hlOrange) : PALETTE.goldDark;
+      ctx.strokeStyle = PALETTE.hlWhite;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.isTarget ? 11 : 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `700 ${node.isTarget ? 21 : 17}px "Be Vietnam Pro", sans-serif`;
+      ctx.fillStyle = active ? PALETTE.hlWhite : 'rgba(232, 199, 126, 0.55)';
+      ctx.fillText(node.name, node.x + 18, node.y + 6);
+    });
+
+    ctx.restore();
+  }
+
+  // Temple of Hai Bà Trưng (Đền thờ cổ & Trống đồng tỏa sáng)
+  static drawMemorialTemple(ctx, x, y, scale, glowIntensity, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    // Radiant Bronze Drum Halo behind Temple
+    ctx.save();
+    ctx.translate(0, -240);
+    ctx.rotate(time * 0.06);
+    ctx.strokeStyle = `rgba(255, 184, 77, ${(0.25 + glowIntensity * 0.55).toFixed(3)})`;
+    ctx.lineWidth = 2.4;
+    for (let r = 90; r <= 340; r += 50) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    CharacterSystem.drawDongSonMedallion(ctx, 0, 0, 160, glowIntensity);
+    ctx.restore();
+
+    // Stone Stairs
+    for (let i = 0; i < 4; i++) {
+      const w = 560 - i * 45;
+      ctx.fillStyle = '#151F30';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-w / 2, -i * 22, w, 22);
+      ctx.strokeRect(-w / 2, -i * 22, w, 22);
+    }
+
+    // Temple Sanctuary Body
+    ctx.fillStyle = '#121A2B';
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-210, -230, 420, 142);
+    ctx.strokeRect(-210, -230, 420, 142);
+
+    // Inner Sanctuary Golden Light
+    const doorGrad = ctx.createLinearGradient(0, -210, 0, -88);
+    doorGrad.addColorStop(0, 'rgba(255, 184, 77, 0.55)');
+    doorGrad.addColorStop(1, 'rgba(231, 70, 61, 0.25)');
+    ctx.fillStyle = doorGrad;
+    ctx.fillRect(-45, -205, 90, 117);
+    ctx.strokeRect(-45, -205, 90, 117);
+
+    // Double-tiered Curved Vietnamese Temple Roof (Mái đao cong)
+    const drawRoofTier = (ry, halfW, h) => {
+      ctx.fillStyle = '#1D273B';
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-halfW, ry);
+      ctx.quadraticCurveTo(0, ry - 18, halfW, ry);
+      ctx.lineTo(halfW * 0.72, ry - h);
+      ctx.quadraticCurveTo(0, ry - h - 14, -halfW * 0.72, ry - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    drawRoofTier(-225, 275, 58);
+    drawRoofTier(-280, 205, 52);
+
+    ctx.restore();
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 7: SCENE MANAGER (Renders all 12 Historical Scenes with Continuity)
+ * ---------------------------------------------------------------------------- */
+class SceneManager {
+  constructor(renderer, camera, particles) {
+    this.renderer = renderer;
+    this.camera = camera;
+    this.particles = particles;
+  }
+
+  renderScene(sceneIdx, localT, globalTime) {
+    const ctx = this.renderer.ctx;
+    const cam = this.camera;
+
+    switch (sceneIdx) {
+      case 0: this.renderScene01(ctx, cam, localT, globalTime); break;
+      case 1: this.renderScene02(ctx, cam, localT, globalTime); break;
+      case 2: this.renderScene03(ctx, cam, localT, globalTime); break;
+      case 3: this.renderScene04(ctx, cam, localT, globalTime); break;
+      case 4: this.renderScene05(ctx, cam, localT, globalTime); break;
+      case 5: this.renderScene06(ctx, cam, localT, globalTime); break;
+      case 6: this.renderScene07(ctx, cam, localT, globalTime); break;
+      case 7: this.renderScene08(ctx, cam, localT, globalTime); break;
+      case 8: this.renderScene09(ctx, cam, localT, globalTime); break;
+      case 9: this.renderScene10(ctx, cam, localT, globalTime); break;
+      case 10: this.renderScene11(ctx, cam, localT, globalTime); break;
+      case 11: this.renderScene12(ctx, cam, localT, globalTime); break;
+    }
+  }
+
+  // CẢNH 01 – HAI BÓNG HÌNH GIỮA LỊCH SỬ
+  renderScene01(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    cam.update(0, -15 * easeT, 1.0 + 0.14 * easeT, 0);
+
+    // Layer 1: Background Dark Navy & Golden Halo
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#060A14', '#0D1526', '#162033');
+    this.renderer.drawRadialGlow(ctx, 960, 470, 680 * (0.5 + 0.5 * easeT), 'rgba(255, 184, 77, 0.42)');
+    this.renderer.drawVolumetricRays(ctx, 960, 420, 1.45, Math.PI * 0.5, 7, 0.18 * easeT, time);
+    BackgroundSystem.drawDistantMountains(ctx, 790, 160, 101, '#0C1322', 'rgba(213, 166, 83, 0.25)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Midground Ground & Mist
+    cam.applyLayerTransform(ctx, 0.65);
+    ctx.fillStyle = '#090E1C';
+    ctx.fillRect(-200, 780, 2320, 360);
+    this.renderer.drawAtmosphericHaze(ctx, 680, 220, 'rgba(213, 166, 83, 0.14)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Foreground War Elephant with Hai Bà Trưng emerging from shadow
+    cam.applyLayerTransform(ctx, 1.0);
+    const elephantX = MathUtils.lerp(760, 930, easeT);
+    CharacterSystem.drawWarElephant(ctx, {
+      x: elephantX,
+      y: 740,
+      scale: 1.08,
+      facing: 1,
+      time,
+      walkSpeed: 0.75,
+      riderTrac: true,
+      riderNhi: true,
+      windStrength: 1.25
+    });
+    cam.restoreLayerTransform(ctx);
+
+    // Golden Particles
+    this.particles.render(ctx, time, { count: 95, alphaScale: MathUtils.smoothstep(0, 0.25, t) });
+    this.renderer.drawVignette(ctx, 0.68);
+  }
+
+  // CẢNH 02 – ĐẤT NƯỚC TRONG THỜI KỲ ĐÔ HỘ
+  renderScene02(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutSine(t);
+    cam.update(MathUtils.lerp(-140, 140, easeT), 10, 1.05, 0);
+
+    // Layer 1: Sky & Somber Bronze Sun
+    cam.applyLayerTransform(ctx, 0.25);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#080D1A', '#131B2B', '#21222E');
+    this.renderer.drawRadialGlow(ctx, 1380, 310, 420, 'rgba(213, 166, 83, 0.24)');
+    BackgroundSystem.drawDistantMountains(ctx, 620, 180, 202, '#101829', 'rgba(169, 124, 66, 0.32)');
+    BackgroundSystem.drawDriftingClouds(ctx, time, 220, 5, 'rgba(169, 124, 66, 0.22)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Village Thatched Houses & Bamboo
+    cam.applyLayerTransform(ctx, 0.65);
+    BackgroundSystem.drawRiceFields(ctx, 610, time, 0.8);
+    BackgroundSystem.drawThatchedHouse(ctx, 430, 625, 0.95);
+    BackgroundSystem.drawThatchedHouse(ctx, 1360, 615, 0.88);
+    BackgroundSystem.drawBambooCluster(ctx, 210, 635, 1.05, time, 0.85);
+    BackgroundSystem.drawBambooCluster(ctx, 1680, 640, 1.15, time, 0.85);
+
+    // Farmers toiling in the fields
+    const farmers = [560, 740, 960, 1180, 1440];
+    farmers.forEach((fx, idx) => {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: fx,
+        y: 775 + (idx % 2) * 24,
+        scale: 0.95,
+        facing: idx % 2 === 0 ? 1 : -1,
+        time,
+        phase: idx * 1.4,
+        role: 'farmer'
+      });
+    });
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Foreground Bamboo Silhouette & Drifting Dust
+    cam.applyLayerTransform(ctx, 1.15);
+    BackgroundSystem.drawBambooCluster(ctx, 60, 1080, 1.55, time, 1.0);
+    BackgroundSystem.drawBambooCluster(ctx, 1860, 1080, 1.6, time, 1.0);
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 45, alphaScale: 0.45, crimsonMix: 0.05 });
+    this.renderer.drawVignette(ctx, 0.62);
+  }
+
+  // CẢNH 03 – BI KỊCH CỦA THI SÁCH (Close-up emotional transformation of Trưng Trắc)
+  renderScene03(ctx, cam, t, time) {
+    // Emotional arc: 0..0.45 grief/head bowed -> 0.45..1.0 lifts head, determined, golden light in eyes
+    const liftProgress = MathUtils.smoothstep(0.38, 0.82, t);
+    const expression = t < 0.42 ? 'grief' : (t < 0.65 ? 'pensive' : 'determined');
+    const headPitch = MathUtils.lerp(0.18, -0.05, liftProgress);
+
+    cam.update(0, -25 * liftProgress, 1.02 + 0.12 * liftProgress, 0);
+
+    // Layer 1: Dark Interior Chamber & Atmospheric Candle/Window Beam
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#060913', '#0D1422', '#171E2E');
+    this.renderer.drawVolumetricRays(ctx, 1480, 140, 0.65, Math.PI * 0.72, 4, 0.12 + 0.24 * liftProgress, time);
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Palace Screen & Bronze Lamp Silhouette
+    cam.applyLayerTransform(ctx, 0.6);
+    ctx.strokeStyle = 'rgba(213, 166, 83, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(260, 140, 1400, 820);
+    CharacterSystem.drawDongSonMedallion(ctx, 460, 420, 130, 0.2);
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Close-up Portrait of Trưng Trắc
+    cam.applyLayerTransform(ctx, 1.0);
+    this.renderer.drawRadialGlow(ctx, 980, 430, 340, `rgba(255, 184, 77, ${(0.12 + 0.32 * liftProgress).toFixed(3)})`);
+
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'trac',
+      x: 920,
+      y: 1280,
+      scale: 3.15,
+      facing: 1,
+      time,
+      expression,
+      pose: 'standing',
+      headPitch,
+      windStrength: 0.45,
+      rimLight: 0.5 + 0.5 * liftProgress,
+      eyeGlow: liftProgress
+    });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 60, alphaScale: 0.5 + 0.4 * liftProgress, crimsonMix: 0.25 });
+    this.renderer.drawVignette(ctx, 0.74);
+  }
+
+  // CẢNH 04 – LỜI HIỆU TRIỆU TẠI HÁT MÔN
+  renderScene04(ctx, cam, t, time) {
+    const easeT = MathUtils.easeOutCubic(t);
+    // Low-angle upward hero shot
+    cam.update(0, MathUtils.lerp(45, -25, easeT), MathUtils.lerp(0.96, 1.08, easeT), -0.01);
+
+    // Layer 1: Dramatic Sunrise over Hát River
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090E1C', '#142036', '#262335');
+    this.renderer.drawRadialGlow(ctx, 960, 420, 740, 'rgba(255, 184, 77, 0.46)');
+    this.renderer.drawVolumetricRays(ctx, 960, 380, 1.6, Math.PI * 0.5, 8, 0.22, time);
+    BackgroundSystem.drawDistantMountains(ctx, 740, 140, 404, '#10192B', 'rgba(232, 199, 126, 0.3)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Oath Altar Platform & Waving Red Banner
+    cam.applyLayerTransform(ctx, 0.75);
+    // High Stone Platform (Đàn thề Hát Môn)
+    ctx.fillStyle = '#151E30';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(540, 860);
+    ctx.lineTo(620, 650);
+    ctx.lineTo(1300, 650);
+    ctx.lineTo(1380, 860);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    CharacterSystem.drawDongSonMedallion(ctx, 960, 755, 68, 0.85);
+    BackgroundSystem.drawWarFlag(ctx, 730, 175, 240, 135, time, 1.35);
+
+    // Trưng Trắc raising hand in solemn oath + Trưng Nhị beside her
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'trac',
+      x: 925,
+      y: 650,
+      scale: 1.15,
+      facing: 1,
+      time,
+      expression: 'determined',
+      pose: 'oath',
+      windStrength: 1.3,
+      rimLight: 1.0
+    });
+
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'nhi',
+      x: 1055,
+      y: 655,
+      scale: 1.08,
+      facing: 1,
+      time,
+      expression: 'determined',
+      pose: 'standing',
+      armRightAngle: -1.9,
+      windStrength: 1.3,
+      rimLight: 0.95
+    });
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Cheering Crowd Below
+    cam.applyLayerTransform(ctx, 1.05);
+    for (let i = 0; i < 16; i++) {
+      const cx = 180 + i * 105;
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: cx,
+        y: 1035 + (i % 3) * 18,
+        scale: 1.25,
+        facing: cx < 960 ? 1 : -1,
+        time,
+        phase: i * 0.7,
+        role: 'cheering',
+        hasSpear: i % 3 === 0
+      });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 90, alphaScale: 0.85, crimsonMix: 0.35 });
+    this.renderer.drawVignette(ctx, 0.58);
+  }
+
+  // CẢNH 05 – NGHĨA QUÂN TỤ HỘI
+  renderScene05(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    // Camera pulls back to reveal massive gathering army
+    cam.update(0, -15 * easeT, MathUtils.lerp(1.22, 0.94, easeT), 0);
+
+    // Layer 1: Sky & Horizon
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#080D1A', '#121E33', '#1E2738');
+    this.renderer.drawRadialGlow(ctx, 960, 480, 760, 'rgba(255, 184, 77, 0.34)');
+    BackgroundSystem.drawDistantMountains(ctx, 680, 170, 505, '#0F1728', 'rgba(213, 166, 83, 0.28)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Midground Plains, Elephant & Two Sisters at Center
+    cam.applyLayerTransform(ctx, 0.72);
+    ctx.fillStyle = '#0D1424';
+    ctx.fillRect(-300, 675, 2520, 460);
+
+    // Converging Insurgent Groups from Left & Right
+    const converge = MathUtils.lerp(180, 0, easeT);
+    for (let i = 0; i < 10; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: 220 + i * 52 - converge,
+        y: 785 + (i % 3) * 16,
+        scale: 0.85,
+        facing: 1,
+        time,
+        phase: i * 0.9,
+        role: 'rebel',
+        hasFlag: i % 4 === 1,
+        hasSpear: true
+      });
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: 1700 - i * 52 + converge,
+        y: 785 + (i % 3) * 16,
+        scale: 0.85,
+        facing: -1,
+        time,
+        phase: i * 1.1,
+        role: 'rebel',
+        hasFlag: i % 4 === 2,
+        hasSpear: true
+      });
+    }
+
+    // Center War Elephant & Hai Bà Trưng
+    CharacterSystem.drawWarElephant(ctx, {
+      x: 960,
+      y: 735,
+      scale: 0.95,
+      facing: 1,
+      time,
+      walkSpeed: 0.85,
+      riderTrac: true,
+      riderNhi: true,
+      windStrength: 1.2
+    });
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Foreground Marching Vanguard
+    cam.applyLayerTransform(ctx, 1.1);
+    for (let i = 0; i < 8; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: 140 + i * 235,
+        y: 1055,
+        scale: 1.35,
+        facing: i < 4 ? 1 : -1,
+        time,
+        phase: i * 1.3,
+        role: 'rebel',
+        hasSpear: true
+      });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 80, alphaScale: 0.75, crimsonMix: 0.3 });
+    this.renderer.drawVignette(ctx, 0.56);
+  }
+
+  // CẢNH 06 – NGỌN CỜ KHỞI NGHĨA TUNG BAY
+  renderScene06(ctx, cam, t, time) {
+    const easeT = MathUtils.easeOutCubic(t);
+    // Low-angle upward camera looking up at the billowing crimson banner
+    cam.update(25 * easeT, MathUtils.lerp(60, -40, easeT), MathUtils.lerp(1.12, 0.98, easeT), -0.02);
+
+    // Layer 1: Burst of Golden Sunlight Behind Flag
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090E1C', '#162238', '#232436');
+    this.renderer.drawRadialGlow(ctx, 980, 340, 820, 'rgba(255, 184, 77, 0.55)');
+    this.renderer.drawVolumetricRays(ctx, 980, 320, 2.1, Math.PI * 0.5, 10, 0.28, time);
+    BackgroundSystem.drawDriftingClouds(ctx, time, 260, 6, 'rgba(255, 240, 194, 0.22)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Giant Heroic Crimson Flag
+    cam.applyLayerTransform(ctx, 0.8);
+    BackgroundSystem.drawWarFlag(ctx, 790, 135, 480, 270, time, 1.55);
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Hai Bà Trưng Standing Proud Below the Banner + Cheering Ranks
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'trac',
+      x: 845,
+      y: 930,
+      scale: 1.25,
+      facing: 1,
+      time,
+      expression: 'proud',
+      pose: 'oath',
+      windStrength: 1.45,
+      rimLight: 1.0
+    });
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'nhi',
+      x: 1030,
+      y: 935,
+      scale: 1.2,
+      facing: 1,
+      time,
+      expression: 'proud',
+      pose: 'standing',
+      armRightAngle: -2.0,
+      windStrength: 1.45,
+      rimLight: 1.0
+    });
+
+    for (let i = 0; i < 12; i++) {
+      if (i >= 4 && i <= 7) continue;
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: 160 + i * 145,
+        y: 1045,
+        scale: 1.15,
+        facing: i < 6 ? 1 : -1,
+        time,
+        phase: i * 0.8,
+        role: 'cheering',
+        hasFlag: i === 2 || i === 9
+      });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 105, alphaScale: 0.9, crimsonMix: 0.4 });
+    this.renderer.drawVignette(ctx, 0.52);
+  }
+
+  // CẢNH 07 – CÁC THÀNH TRÌ HƯỞNG ỨNG (Bản đồ Giao Chỉ cổ)
+  renderScene07(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    // Zoom out from Hát Môn to reveal the entire Giao Chỉ region
+    cam.update(MathUtils.lerp(-110, 0, easeT), MathUtils.lerp(-90, 0, easeT), MathUtils.lerp(1.38, 0.98, easeT), 0);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    BackgroundSystem.drawGiaoChiMap(ctx, t, time);
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 65, alphaScale: 0.65, crimsonMix: 0.25 });
+    this.renderer.drawVignette(ctx, 0.62);
+  }
+
+  // CẢNH 08 – LUY LÂU THẤT THỦ
+  renderScene08(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    // Push in toward Luy Lâu Citadel, then settle on victorious panorama
+    const zoom = t < 0.65 ? MathUtils.lerp(0.95, 1.14, t / 0.65) : MathUtils.lerp(1.14, 1.02, (t - 0.65) / 0.35);
+    cam.update(0, -20 * easeT, zoom, 0);
+
+    // Layer 1: Golden Victory Sky
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090F1E', '#152238', '#242536');
+    this.renderer.drawRadialGlow(ctx, 960, 340, 720, 'rgba(255, 184, 77, 0.45)');
+    this.renderer.drawVolumetricRays(ctx, 960, 290, 1.5, Math.PI * 0.5, 7, 0.2, time);
+    BackgroundSystem.drawDistantMountains(ctx, 730, 130, 808, '#10192B', 'rgba(213, 166, 83, 0.25)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Luy Lâu Fortress with Crimson Flag Rising
+    cam.applyLayerTransform(ctx, 0.75);
+    ctx.fillStyle = '#0D1524';
+    ctx.fillRect(-200, 720, 2320, 420);
+    const flagRaise = MathUtils.smoothstep(0.15, 0.85, t);
+    BackgroundSystem.drawLuyLauCitadel(ctx, 960, 730, 1.05, flagRaise, time);
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Victorious Rebels & Hai Bà Trưng in Front of Citadel
+    cam.applyLayerTransform(ctx, 1.0);
+    for (let i = 0; i < 14; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: 240 + i * 110,
+        y: 940 + (i % 2) * 20,
+        scale: 0.95,
+        facing: i < 7 ? 1 : -1,
+        time,
+        phase: i * 0.6,
+        role: 'cheering',
+        hasSpear: i % 2 === 0,
+        hasFlag: i === 3 || i === 10
+      });
+    }
+    this.renderer.drawAtmosphericHaze(ctx, 690, 180, 'rgba(232, 199, 126, 0.16)');
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 95, alphaScale: 0.85, crimsonMix: 0.35 });
+    this.renderer.drawVignette(ctx, 0.56);
+  }
+
+  // CẢNH 09 – TRƯNG TRẮC LÊN NGÔI (Cung điện Mê Linh)
+  renderScene09(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutSine(t);
+    // Slow cinematic push toward the Throne of Trưng Nữ Vương
+    cam.update(0, -18 * easeT, MathUtils.lerp(0.96, 1.14, easeT), 0);
+
+    // Layer 1: Royal Palace Architecture
+    cam.applyLayerTransform(ctx, 0.45);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090E1C', '#141E33', '#1E2434');
+    this.renderer.drawRadialGlow(ctx, 960, 480, 620, 'rgba(255, 184, 77, 0.48)');
+    this.renderer.drawVolumetricRays(ctx, 960, 210, 1.1, Math.PI * 0.5, 6, 0.24, time);
+    BackgroundSystem.drawMeLinhPalace(ctx, time);
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Trưng Nữ Vương Enthroned + Trưng Nhị & Court Commanders
+    cam.applyLayerTransform(ctx, 0.9);
+    // Commanders flanking left & right
+    const flanks = [430, 560, 1360, 1490];
+    flanks.forEach((fx, idx) => {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: fx,
+        y: 890,
+        scale: 1.05,
+        facing: fx < 960 ? 1 : -1,
+        time,
+        phase: idx * 1.2,
+        role: 'rebel',
+        hasSpear: true
+      });
+    });
+
+    // Trưng Trắc Seated on Throne
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'trac',
+      x: 960,
+      y: 775,
+      scale: 1.12,
+      facing: 1,
+      time,
+      expression: 'proud',
+      pose: 'enthroned',
+      windStrength: 0.45,
+      rimLight: 1.0
+    });
+
+    // Trưng Nhị Standing Guard Beside Throne
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'nhi',
+      x: 1125,
+      y: 808,
+      scale: 1.06,
+      facing: -1,
+      time,
+      expression: 'proud',
+      pose: 'standing',
+      windStrength: 0.5,
+      rimLight: 0.95
+    });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 85, alphaScale: 0.85, crimsonMix: 0.2 });
+    this.renderer.drawVignette(ctx, 0.58);
+  }
+
+  // CẢNH 10 – QUÂN ĐÔNG HÁN TIẾN SANG
+  renderScene10(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutSine(t);
+    // Horizontal camera pan across vast advancing Eastern Han army
+    cam.update(MathUtils.lerp(-180, 180, easeT), 0, 1.04, 0);
+
+    // Layer 1: Cold, Darkened Ominous Sky
+    cam.applyLayerTransform(ctx, 0.25);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#050811', '#0B1322', '#151E30');
+    this.renderer.drawRadialGlow(ctx, 380, 360, 520, 'rgba(120, 145, 185, 0.16)');
+    BackgroundSystem.drawDistantMountains(ctx, 640, 190, 1010, '#0A101D', 'rgba(140, 110, 68, 0.25)');
+    BackgroundSystem.drawDriftingClouds(ctx, time * 1.4, 210, 7, 'rgba(130, 150, 185, 0.18)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Horizon Army Ranks & Banners
+    cam.applyLayerTransform(ctx, 0.65);
+    ctx.fillStyle = '#090E1A';
+    ctx.fillRect(-300, 635, 2520, 500);
+
+    // Distant Spear & Banner Forest
+    for (let i = 0; i < 34; i++) {
+      const sx = -120 + i * 64 + Math.sin(time * 2 + i) * 3;
+      const sy = 645 + (i % 3) * 14;
+      ctx.strokeStyle = 'rgba(169, 124, 66, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + 6, sy - 68);
+      ctx.stroke();
+
+      if (i % 5 === 0) {
+        ctx.fillStyle = '#1D293E';
+        ctx.strokeStyle = PALETTE.goldDark;
+        ctx.fillRect(sx + 6, sy - 68, 28, 18);
+        ctx.strokeRect(sx + 6, sy - 68, 28, 18);
+      }
+    }
+
+    // Marching Eastern Han Infantry & Cavalry Silhouettes
+    for (let i = 0; i < 18; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: -80 + i * 115 + (time * 18) % 115,
+        y: 800 + (i % 2) * 22,
+        scale: 0.92,
+        facing: 1,
+        time,
+        phase: i * 0.65,
+        role: 'han_soldier',
+        hasSpear: true,
+        hasFlag: i % 6 === 2
+      });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Foreground Darkened Ridge
+    cam.applyLayerTransform(ctx, 1.1);
+    this.renderer.drawAtmosphericHaze(ctx, 640, 240, 'rgba(12, 20, 36, 0.55)');
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 55, windX: 1.8, riseY: 0.3, alphaScale: 0.45, crimsonMix: 0.05 });
+    this.renderer.drawVignette(ctx, 0.72);
+  }
+
+  // CẢNH 11 – Ý CHÍ KIÊN CƯỜNG CỦA HAI BÀ
+  renderScene11(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    // Camera pulls back to reveal heroic defiance beneath parting storm clouds
+    cam.update(0, -18 * easeT, MathUtils.lerp(1.18, 0.94, easeT), 0);
+
+    // Layer 1: Dramatic Storm Clouds Parted by Golden Sunbeams
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#070C18', '#121E33', '#1E2536');
+    this.renderer.drawRadialGlow(ctx, 960, 340, 760, 'rgba(255, 184, 77, 0.46)');
+    this.renderer.drawVolumetricRays(ctx, 960, 260, 1.5, Math.PI * 0.5, 8, 0.24, time);
+    BackgroundSystem.drawDriftingClouds(ctx, time * 1.3, 210, 7, 'rgba(232, 199, 126, 0.24)');
+    BackgroundSystem.drawDistantMountains(ctx, 730, 165, 1111, '#0E1626', 'rgba(213, 166, 83, 0.28)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Resilient Insurgent Ranks Behind Hai Bà
+    cam.applyLayerTransform(ctx, 0.75);
+    ctx.fillStyle = '#0B1220';
+    ctx.fillRect(-300, 720, 2520, 420);
+
+    for (let i = 0; i < 16; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, {
+        x: 160 + i * 105,
+        y: 785 + (i % 3) * 18,
+        scale: 0.88,
+        facing: 1,
+        time,
+        phase: i * 0.75,
+        role: 'rebel',
+        hasSpear: true,
+        hasFlag: i === 2 || i === 13
+      });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Hai Bà Trưng Riding Steadfast on War Elephant
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawWarElephant(ctx, {
+      x: 945,
+      y: 755,
+      scale: 1.06,
+      facing: 1,
+      time,
+      walkSpeed: 0.65,
+      riderTrac: true,
+      riderNhi: true,
+      windStrength: 1.55
+    });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 95, windX: 1.5, alphaScale: 0.85, crimsonMix: 0.4 });
+    this.renderer.drawVignette(ctx, 0.6);
+  }
+
+  // CẢNH 12 – HAI BÀ TRƯNG SỐNG MÃI TRONG LỊCH SỬ
+  renderScene12(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    // Slow majestic pull-out revealing Temple, Glowing Bronze Drum & Eternal Legacy
+    cam.update(0, -24 * easeT, MathUtils.lerp(1.12, 0.94, easeT), 0);
+
+    // Layer 1: Radiant Golden Immortal Sky
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#080D1A', '#131E34', '#222436');
+    this.renderer.drawRadialGlow(ctx, 960, 430, 860, 'rgba(255, 184, 77, 0.52)');
+    this.renderer.drawVolumetricRays(ctx, 960, 390, 2.0, Math.PI * 0.5, 9, 0.26, time);
+    BackgroundSystem.drawDistantMountains(ctx, 735, 145, 1212, '#0F182A', 'rgba(232, 199, 126, 0.32)');
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 2: Ancient Memorial Temple & Glowing Đông Sơn Bronze Drum
+    cam.applyLayerTransform(ctx, 0.72);
+    ctx.fillStyle = '#0B1220';
+    ctx.fillRect(-300, 725, 2520, 420);
+    const drumGlow = MathUtils.smoothstep(0.05, 0.65, t);
+    BackgroundSystem.drawMemorialTemple(ctx, 960, 735, 1.05, drumGlow, time);
+    cam.restoreLayerTransform(ctx);
+
+    // Layer 3: Hai Bà Trưng Standing Side-by-Side in Dignified Majesty
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'trac',
+      x: 875,
+      y: 935,
+      scale: 1.18,
+      facing: 1,
+      time,
+      expression: 'proud',
+      pose: 'standing',
+      windStrength: 0.9,
+      rimLight: 1.0
+    });
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'nhi',
+      x: 1045,
+      y: 940,
+      scale: 1.13,
+      facing: -1,
+      time,
+      expression: 'proud',
+      pose: 'standing',
+      windStrength: 0.9,
+      rimLight: 1.0
+    });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 110, alphaScale: 0.95, crimsonMix: 0.25 });
+    this.renderer.drawVignette(ctx, 0.54);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 8: TRANSITION MANAGER (10 Seamless Cinematic Transitions)
+ * ---------------------------------------------------------------------------- */
+class TransitionManager {
+  static renderTransition(ctx, scene, localTimeInScene, sceneDuration, particles, globalTime) {
+    const transDur = 1.15;
+    const inRatio = MathUtils.clamp(localTimeInScene / transDur, 0, 1);
+    const outRatio = MathUtils.clamp((sceneDuration - localTimeInScene) / transDur, 0, 1);
+
+    // Fade / Effect In
+    if (inRatio < 1) {
+      const inv = 1 - MathUtils.easeOutCubic(inRatio);
+      switch (scene.transitionIn) {
+        case 'fadeIn':
+          ctx.fillStyle = `rgba(8, 13, 26, ${inv.toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+        case 'goldenFlash':
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = `rgba(255, 224, 150, ${(inv * 0.65).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          ctx.restore();
+          break;
+        case 'radialLight':
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const grad = ctx.createRadialGradient(960, 540, 0, 960, 540, 1200 * (1 - inv * 0.5));
+          grad.addColorStop(0, `rgba(255, 184, 77, ${(inv * 0.55).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(8, 13, 26, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 1920, 1080);
+          ctx.restore();
+          break;
+        case 'particleTransition':
+          particles.render(ctx, globalTime * 1.6, { count: 110, windX: 3.5, alphaScale: inv });
+          ctx.fillStyle = `rgba(8, 13, 26, ${(inv * 0.5).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+        case 'glowStrokeReveal':
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 184, 77, ${(inv * 0.75).toFixed(3)})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(960, 540, (1 - inv) * 980, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = `rgba(8, 13, 26, ${(inv * 0.65).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+        default: // crossDissolve / zoomTransition / mapReveal / parallaxSlide
+          ctx.fillStyle = `rgba(8, 13, 26, ${(inv * 0.85).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+      }
+    }
+
+    // Gentle Dissolve Out at end of scene
+    if (outRatio < 1) {
+      const outInv = 1 - MathUtils.easeInOutSine(outRatio);
+      const isFinale = scene.id === 12;
+      ctx.fillStyle = `rgba(8, 13, 26, ${(outInv * (isFinale ? 0.95 : 0.75)).toFixed(3)})`;
+      ctx.fillRect(0, 0, 1920, 1080);
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 9: WEB AUDIO API PROCEDURAL SOUNDTRACK & SFX ENGINE + VOICE-OVER HOOK
+ * ---------------------------------------------------------------------------- */
+class AudioManager {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.isPlaying = false;
+    this.masterGain = null;
+    this.musicTimer = null;
+    this.lastTriggeredSceneId = -1;
+    this.stepAccumulator = 0;
+
+    // Optional User-Uploaded Vietnamese Voice-Over Audio Element
+    this.voAudio = new Audio();
+    this.voAudio.preload = 'auto';
+    this.hasCustomVO = false;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = this.enabled ? 0.55 : 0;
+    this.masterGain.connect(this.ctx.destination);
+  }
+
+  setEnabled(flag) {
+    this.enabled = flag;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(flag ? 0.55 : 0, this.ctx.currentTime, 0.08);
+    }
+    this.voAudio.muted = !flag;
+  }
+
+  loadCustomVoiceOver(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    this.voAudio.src = url;
+    this.hasCustomVO = true;
+  }
+
+  syncVoiceOver(time, playing) {
+    if (!this.hasCustomVO) return;
+    if (Math.abs(this.voAudio.currentTime - time) > 0.35) {
+      this.voAudio.currentTime = Math.min(time, this.voAudio.duration || time);
+    }
+    if (playing && this.voAudio.paused) {
+      this.voAudio.play().catch(() => {});
+    } else if (!playing && !this.voAudio.paused) {
+      this.voAudio.pause();
+    }
+  }
+
+  onPlay() {
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+    this.isPlaying = true;
+    this.startScoreLoop();
+  }
+
+  onPause() {
+    this.isPlaying = false;
+    if (this.musicTimer) {
+      clearInterval(this.musicTimer);
+      this.musicTimer = null;
+    }
+    if (this.hasCustomVO && !this.voAudio.paused) {
+      this.voAudio.pause();
+    }
+  }
+
+  // Synthesize Ceremonial Bronze Drum Impact (Trống đồng / Trống trận)
+  playDrumImpact(pitch = 72, duration = 1.4, volume = 0.42) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(pitch * 1.45, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.48, now + duration * 0.85);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  // Synthesize Cinematic Whoosh / Wind Swell
+  playWhoosh(duration = 1.1, isCold = false) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(isCold ? 280 : 190, now);
+    filter.frequency.exponentialRampToValueAtTime(isCold ? 620 : 480, now + duration * 0.5);
+    filter.frequency.exponentialRampToValueAtTime(160, now + duration);
+    filter.Q.value = 2.4;
+
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+    noise.start(now);
+  }
+
+  // Synthesize Pentatonic Dan Tranh / Orchestral Plucked Note (Cung Ngũ Cung Việt Nam)
+  playPentatonicNote(freq, duration = 1.8, vol = 0.14) {
+    if (!this.ctx || !this.enabled) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'triangle';
+    osc2.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + duration);
+    osc2.stop(now + duration);
+  }
+
+  startScoreLoop() {
+    if (this.musicTimer) clearInterval(this.musicTimer);
+    // Vietnamese Northern Pentatonic Scale (D - F - G - A - C)
+    const scale = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66, 349.23, 392.00];
+    let step = 0;
+
+    this.musicTimer = setInterval(() => {
+      if (!this.isPlaying || !this.enabled || !this.ctx) return;
+      const note = scale[step % scale.length];
+      this.playPentatonicNote(note, 2.2, 0.11);
+      if (step % 4 === 0) {
+        this.playDrumImpact(58, 1.6, 0.16);
+      }
+      step++;
+    }, 1150);
+  }
+
+  update(scene, localT, dt) {
+    if (!this.isPlaying || !this.enabled) return;
+
+    if (scene.id !== this.lastTriggeredSceneId) {
+      this.lastTriggeredSceneId = scene.id;
+      this.playWhoosh(0.95, scene.id === 10);
+      if (scene.sfx.includes('drum') || scene.sfx === 'finale') {
+        this.playDrumImpact(scene.id === 9 ? 84 : 68, 1.8, 0.42);
+      }
+    }
+
+    // Subtle rhythmic elephant / marching footsteps in relevant scenes
+    if (scene.id === 1 || scene.id === 5 || scene.id === 10 || scene.id === 11) {
+      this.stepAccumulator += dt;
+      const interval = scene.id === 10 ? 0.65 : 1.15;
+      if (this.stepAccumulator >= interval) {
+        this.stepAccumulator = 0;
+        this.playDrumImpact(48, 0.45, 0.12);
+      }
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 10: SUBTITLE & TYPOGRAPHY OVERLAY MANAGER
+ * ---------------------------------------------------------------------------- */
+class SubtitleManager {
+  constructor() {
+    this.subtitleEl = document.getElementById('subtitle-text');
+    this.subtitleContainer = document.getElementById('subtitle-container');
+    this.actEl = document.getElementById('act-label');
+    this.sceneTitleEl = document.getElementById('scene-title-label');
+    this.keywordEl = document.getElementById('keyword-callout');
+    this.titleIntroEl = document.getElementById('title-card-intro');
+    this.titleOutroEl = document.getElementById('title-card-outro');
+
+    this.currentSceneId = -1;
+    this.words = [];
+    this.enabled = true;
+  }
+
+  setEnabled(flag) {
+    this.enabled = flag;
+    this.subtitleContainer.classList.toggle('hidden', !flag);
+  }
+
+  update(scene, localT, globalTime) {
+    if (this.currentSceneId !== scene.id) {
+      this.currentSceneId = scene.id;
+      this.actEl.textContent = scene.act;
+      this.sceneTitleEl.textContent = scene.title;
+      this.keywordEl.textContent = scene.keyword;
+
+      // Build word-level spans for karaoke-style synchronized highlighting
+      this.words = scene.narration.split(' ');
+      this.subtitleEl.innerHTML = this.words
+        .map((w, idx) => `<span class="sub-word upcoming" data-idx="${idx}">${w}</span>`)
+        .join(' ');
+    }
+
+    // Word highlight synchronization
+    const progress = MathUtils.clamp((localT - 0.35) / (scene.duration - 0.9), 0, 1);
+    const activeIndex = Math.floor(progress * this.words.length);
+    const spans = this.subtitleEl.children;
+    for (let i = 0; i < spans.length; i++) {
+      if (i < activeIndex) spans[i].className = 'sub-word spoken';
+      else if (i === activeIndex) spans[i].className = 'sub-word active';
+      else spans[i].className = 'sub-word upcoming';
+    }
+
+    // Keyword Callout visibility
+    const showKeyword = globalTime >= scene.keywordRange[0] && globalTime <= scene.keywordRange[1];
+    this.keywordEl.classList.toggle('visible', showKeyword);
+
+    // Center Title Cards (Scene 01 & Scene 12)
+    const showIntroTitle = scene.id === 1 && localT >= 2.2 && localT <= 7.8;
+    const showOutroTitle = scene.id === 12 && localT >= 2.4 && localT <= 8.5;
+    this.titleIntroEl.classList.toggle('active', showIntroTitle);
+    this.titleOutroEl.classList.toggle('active', showOutroTitle);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 11: TIMELINE & ANIMATION CONTROLLER
+ * ---------------------------------------------------------------------------- */
+class TimelineController {
+  constructor(totalDuration) {
+    this.totalDuration = totalDuration;
+    this.currentTime = 0;
+    this.isPlaying = false;
+  }
+
+  play() {
+    if (this.currentTime >= this.totalDuration) {
+      this.currentTime = 0;
+    }
+    this.isPlaying = true;
+  }
+
+  pause() {
+    this.isPlaying = false;
+  }
+
+  restart() {
+    this.currentTime = 0;
+    this.isPlaying = true;
+  }
+
+  seek(seconds) {
+    this.currentTime = MathUtils.clamp(seconds, 0, this.totalDuration);
+  }
+
+  tick(dt) {
+    if (!this.isPlaying) return;
+    this.currentTime += dt;
+    if (this.currentTime >= this.totalDuration) {
+      this.currentTime = this.totalDuration;
+      this.isPlaying = false;
+    }
+  }
+
+  getActiveScene() {
+    for (let i = SCENES_DATA.length - 1; i >= 0; i--) {
+      if (this.currentTime >= SCENES_DATA[i].start) {
+        const s = SCENES_DATA[i];
+        const localTime = MathUtils.clamp(this.currentTime - s.start, 0, s.duration);
+        const normalizedT = localTime / s.duration;
+        return { scene: s, index: i, localTime, normalizedT };
+      }
+    }
+    return { scene: SCENES_DATA[0], index: 0, localTime: 0, normalizedT: 0 };
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MODULE 12: UI CONTROLLER & MASTER APPLICATION BOOTSTRAP
+ * ---------------------------------------------------------------------------- */
+class UIController {
+  constructor(app) {
+    this.app = app;
+    this.stage = document.getElementById('stage-container');
+    this.btnPlayPause = document.getElementById('btn-play-pause');
+    this.iconPlay = document.getElementById('icon-play');
+    this.iconPause = document.getElementById('icon-pause');
+    this.lblPlayPause = document.getElementById('lbl-play-pause');
+    this.btnRestart = document.getElementById('btn-restart');
+    this.btnAudio = document.getElementById('btn-audio');
+    this.iconVolOn = document.getElementById('icon-vol-on');
+    this.iconVolOff = document.getElementById('icon-vol-off');
+    this.btnSubtitle = document.getElementById('btn-subtitle');
+    this.btnFullscreen = document.getElementById('btn-fullscreen');
+    this.sceneSelector = document.getElementById('scene-selector');
+    this.timeDisplay = document.getElementById('time-display');
+    this.timelineWrapper = document.getElementById('timeline-wrapper');
+    this.timelineTrack = document.getElementById('timeline-track');
+    this.timelineFill = document.getElementById('timeline-fill');
+    this.timelineThumb = document.getElementById('timeline-thumb');
+    this.timelineTooltip = document.getElementById('timeline-tooltip');
+    this.btnUploadVO = document.getElementById('btn-upload-vo');
+    this.voFileInput = document.getElementById('vo-file-input');
+    this.voStatusText = document.getElementById('vo-status-text');
+
+    this.isScrubbing = false;
+    this.populateScenes();
+    this.bindEvents();
+  }
+
+  populateScenes() {
+    SCENES_DATA.forEach((s, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = `${String(s.id).padStart(2, '0')}. ${s.title.replace(/^CẢNH \d+ – /, '')}`;
+      this.sceneSelector.appendChild(opt);
+
+      if (idx > 0) {
+        const tick = document.createElement('div');
+        tick.className = 'scene-tick';
+        tick.style.left = `${(s.start / TOTAL_DURATION) * 100}%`;
+        this.timelineTrack.appendChild(tick);
+      }
+    });
+  }
+
+  formatTime(sec) {
+    const s = Math.floor(sec);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+  }
+
+  syncPlayStateUI(isPlaying) {
+    this.iconPlay.style.display = isPlaying ? 'none' : 'block';
+    this.iconPause.style.display = isPlaying ? 'block' : 'none';
+    this.lblPlayPause.textContent = isPlaying ? 'Tạm dừng' : 'Phát';
+  }
+
+  bindEvents() {
+    this.btnPlayPause.addEventListener('click', () => {
+      if (this.app.timeline.isPlaying) {
+        this.app.pause();
+      } else {
+        this.app.play();
+      }
+    });
+
+    this.btnRestart.addEventListener('click', () => {
+      this.app.restart();
+    });
+
+    this.sceneSelector.addEventListener('change', (e) => {
+      const idx = parseInt(e.target.value, 10);
+      const targetScene = SCENES_DATA[idx];
+      if (targetScene) {
+        this.app.seekTo(targetScene.start + 0.05);
+      }
+    });
+
+    this.btnAudio.addEventListener('click', () => {
+      const next = !this.app.audio.enabled;
+      this.app.audio.setEnabled(next);
+      this.btnAudio.classList.toggle('active-toggle', next);
+      this.iconVolOn.style.display = next ? 'block' : 'none';
+      this.iconVolOff.style.display = next ? 'none' : 'block';
+    });
+
+    this.btnSubtitle.addEventListener('click', () => {
+      const next = !this.app.subtitles.enabled;
+      this.app.subtitles.setEnabled(next);
+      this.btnSubtitle.classList.toggle('active-toggle', next);
+    });
+
+    this.btnFullscreen.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        this.stage.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    });
+
+    this.btnUploadVO.addEventListener('click', () => this.voFileInput.click());
+    this.voFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        this.app.audio.loadCustomVoiceOver(file);
+        this.voStatusText.textContent = file.name.slice(0, 18);
+      }
+    });
+
+    // Timeline Scrubber (Mouse & Touch)
+    const scrubFromClientX = (clientX) => {
+      const rect = this.timelineTrack.getBoundingClientRect();
+      const ratio = MathUtils.clamp((clientX - rect.left) / rect.width, 0, 1);
+      const targetTime = ratio * TOTAL_DURATION;
+      this.app.seekTo(targetTime);
+    };
+
+    this.timelineWrapper.addEventListener('mousedown', (e) => {
+      this.isScrubbing = true;
+      scrubFromClientX(e.clientX);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      const rect = this.timelineTrack.getBoundingClientRect();
+      if (e.clientX >= rect.left && e.clientX <= rect.right) {
+        const ratio = MathUtils.clamp((e.clientX - rect.left) / rect.width, 0, 1);
+        const hoverTime = ratio * TOTAL_DURATION;
+        const hoverScene = SCENES_DATA.findLast(s => hoverTime >= s.start) || SCENES_DATA[0];
+        this.timelineTooltip.style.left = `${ratio * 100}%`;
+        this.timelineTooltip.textContent = `${this.formatTime(hoverTime)} • Cảnh ${String(hoverScene.id).padStart(2, '0')}`;
+        this.timelineTooltip.style.opacity = '1';
+      } else {
+        this.timelineTooltip.style.opacity = '0';
+      }
+
+      if (this.isScrubbing) {
+        scrubFromClientX(e.clientX);
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.isScrubbing = false;
+    });
+
+    this.timelineWrapper.addEventListener('touchstart', (e) => {
+      this.isScrubbing = true;
+      if (e.touches[0]) scrubFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+
+    window.addEventListener('touchmove', (e) => {
+      if (this.isScrubbing && e.touches[0]) {
+        scrubFromClientX(e.touches[0].clientX);
+      }
+    }, { passive: true });
+
+    window.addEventListener('touchend', () => {
+      this.isScrubbing = false;
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        this.app.timeline.isPlaying ? this.app.pause() : this.app.play();
+      } else if (e.code === 'ArrowRight') {
+        this.app.seekTo(this.app.timeline.currentTime + 3);
+      } else if (e.code === 'ArrowLeft') {
+        this.app.seekTo(this.app.timeline.currentTime - 3);
+      }
+    });
+  }
+
+  update(currentTime, sceneIndex, isPlaying) {
+    const pct = (currentTime / TOTAL_DURATION) * 100;
+    this.timelineFill.style.width = `${pct}%`;
+    this.timelineThumb.style.left = `${pct}%`;
+    this.timeDisplay.textContent = `${this.formatTime(currentTime)} / ${this.formatTime(TOTAL_DURATION)}`;
+    if (parseInt(this.sceneSelector.value, 10) !== sceneIndex) {
+      this.sceneSelector.value = String(sceneIndex);
+    }
+    this.syncPlayStateUI(isPlaying);
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * MASTER APPLICATION ORCHESTRATOR
+ * ---------------------------------------------------------------------------- */
+class HaiBaTrungFilmApp {
+  constructor() {
+    this.canvas = document.getElementById('film-canvas');
+    this.renderer = new Renderer(this.canvas);
+    this.camera = new Camera();
+    this.particles = new ParticleSystem();
+    this.sceneManager = new SceneManager(this.renderer, this.camera, this.particles);
+    this.timeline = new TimelineController(TOTAL_DURATION);
+    this.audio = new AudioManager();
+    this.subtitles = new SubtitleManager();
+    this.ui = new UIController(this);
+
+    this.lastTimestamp = null;
+    this.rafId = null;
+
+    // Auto-start playback immediately on load
+    this.timeline.play();
+    this.renderFrame(0);
+    this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  play() {
+    this.timeline.play();
+    this.audio.onPlay();
+    this.audio.syncVoiceOver(this.timeline.currentTime, true);
+  }
+
+  pause() {
+    this.timeline.pause();
+    this.audio.onPause();
+  }
+
+  restart() {
+    this.timeline.restart();
+    this.audio.lastTriggeredSceneId = -1;
+    this.audio.onPlay();
+    this.audio.syncVoiceOver(0, true);
+    this.renderFrame(0);
+  }
+
+  seekTo(seconds) {
+    this.timeline.seek(seconds);
+    this.audio.lastTriggeredSceneId = -1;
+    this.audio.syncVoiceOver(this.timeline.currentTime, this.timeline.isPlaying);
+    this.renderFrame(0);
+  }
+
+  renderFrame(dt) {
+    const { scene, index, localTime, normalizedT } = this.timeline.getActiveScene();
+    const globalTime = this.timeline.currentTime;
+
+    this.renderer.beginFrame();
+    this.sceneManager.renderScene(index, normalizedT, globalTime);
+    TransitionManager.renderTransition(
+      this.renderer.ctx,
+      scene,
+      localTime,
+      scene.duration,
+      this.particles,
+      globalTime
+    );
+    this.renderer.endFrame();
+
+    this.subtitles.update(scene, localTime, globalTime);
+    this.audio.update(scene, normalizedT, dt);
+    this.ui.update(globalTime, index, this.timeline.isPlaying);
+  }
+
+  loop(timestamp) {
+    if (this.lastTimestamp === null) {
+      this.lastTimestamp = timestamp;
+    }
+    // Clamped delta time (in seconds) for smooth frame-rate independent motion
+    const dt = Math.min((timestamp - this.lastTimestamp) / 1000, 0.1);
+    this.lastTimestamp = timestamp;
+
+    if (this.timeline.isPlaying) {
+      this.timeline.tick(dt);
+      this.audio.syncVoiceOver(this.timeline.currentTime, true);
+      if (!this.timeline.isPlaying) {
+        this.audio.onPause();
+      }
+    }
+
+    this.renderFrame(dt);
+    this.rafId = requestAnimationFrame((ts) => this.loop(ts));
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.haiBaTrungFilm = new HaiBaTrungFilmApp();
+});
+</script>
+</body>
+</html>
