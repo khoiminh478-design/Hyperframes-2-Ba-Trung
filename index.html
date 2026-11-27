@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>HAI BÀ TRƯNG – NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700&family=Noto+Serif:wght@600;700&display=swap');
+
+  :root {
+    --bg-dark: #080D1A;
+    --bg-deep: #101A2A;
+    --bg-shadow: #1D2432;
+    --gold-bronze: #D5A653;
+    --gold-warm: #E8C77E;
+    --gold-dark: #A97C42;
+    --hl-orange: #FFB84D;
+    --hl-crimson: #E7463D;
+    --hl-white: #FFF0C2;
+    --font-serif: 'Noto Serif', Georgia, serif;
+    --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background-color: #04070E;
+    color: var(--hl-white);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #stage-container {
+    position: relative;
+    width: 100vw;
+    height: 56.25vw;
+    max-height: 100vh;
+    max-width: 177.78vh;
+    background: var(--bg-dark);
+    overflow: hidden;
+  }
+
+  canvas#film-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  /* Centered Titles Only */
+  #center-title-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    padding: 0 8%;
+  }
+
+  .cinematic-title-box {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+    transition: opacity 0.8s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cinematic-title-box.active {
+    opacity: 1;
+    transform: scale(1.02) translateY(0);
+  }
+
+  .title-ornament {
+    width: clamp(120px, 22vw, 320px);
+    height: 18px;
+    margin: 0 auto 10px;
+    display: block;
+  }
+
+  .main-film-title {
+    font-family: var(--font-serif);
+    font-size: clamp(26px, 5.2vw, 76px);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: var(--hl-white);
+    text-shadow:
+      0 0 18px rgba(255, 184, 77, 0.75),
+      0 0 42px rgba(213, 166, 83, 0.45),
+      0 4px 14px rgba(8, 13, 26, 0.95);
+    line-height: 1.15;
+  }
+
+  .sub-film-title {
+    font-family: var(--font-sans);
+    font-size: clamp(13px, 2.1vw, 30px);
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    color: var(--hl-orange);
+    margin-top: 10px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 14px rgba(8, 13, 26, 0.95), 0 0 20px rgba(231, 70, 61, 0.4);
+  }
+
+  /* Tiny 1-line Centered Subtitle pinned at very bottom edge (5-7 words per chunk) */
+  #bottom-subtitle {
+    position: absolute;
+    left: 50%;
+    bottom: clamp(4px, 0.8vh, 10px);
+    transform: translateX(-50%);
+    pointer-events: none;
+    white-space: nowrap;
+    max-width: 96%;
+    font-family: var(--font-sans);
+    font-size: clamp(8.5px, 0.95vw, 13px);
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: rgba(255, 240, 194, 0.92);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.98), 0 0 8px rgba(8, 13, 26, 0.9);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  #bottom-subtitle.visible {
+    opacity: 1;
+  }
+</style>
+</head>
+<body>
+
+<div id="stage-container">
+  <canvas id="film-canvas" width="1920" height="1080"></canvas>
+
+  <div id="center-title-overlay">
+    <div id="title-card-intro" class="cinematic-title-box">
+      <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
+        <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
+        <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.2)"/>
+        <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
+        <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
+      </svg>
+      <div class="main-film-title">HAI BÀ TRƯNG</div>
+      <div class="sub-film-title">NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</div>
+    </div>
+
+    <div id="title-card-outro" class="cinematic-title-box">
+      <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
+        <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
+        <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.25)"/>
+        <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
+        <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
+      </svg>
+      <div class="main-film-title">HAI BÀ TRƯNG</div>
+      <div class="sub-film-title">KHÍ PHÁCH NGƯỜI VIỆT</div>
+    </div>
+  </div>
+
+  <div id="bottom-subtitle"></div>
+</div>
+
+<script>
+const PALETTE = {
+  bgDark: '#080D1A',
+  bgDeep: '#101A2A',
+  bgShadow: '#1D2432',
+  goldBronze: '#D5A653',
+  goldWarm: '#E8C77E',
+  goldDark: '#A97C42',
+  hlOrange: '#FFB84D',
+  hlCrimson: '#E7463D',
+  hlWhite: '#FFF0C2'
+};
+
+const MathUtils = {
+  clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+  lerp: (a, b, t) => a + (b - a) * t,
+  smoothstep: (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  },
+  easeInOutCubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  easeOutCubic: t => 1 - Math.pow(1 - t, 3),
+  easeInOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
+  seededRandom: (seed) => {
+    let a = seed >>> 0;
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+};
+
+// Split narration into short 5-7 word lines for 1-line bottom subtitle
+function splitIntoShortLines(text) {
+  const words = text.trim().split(/\s+/);
+  const lines = [];
+  let i = 0;
+  while (i < words.length) {
+    const remaining = words.length - i;
+    let chunkSize = 6;
+    if (remaining <= 7) {
+      chunkSize = remaining;
+    } else if (remaining === 8) {
+      chunkSize = 4;
+    } else if (remaining === 13) {
+      chunkSize = 7;
+    }
+    lines.push(words.slice(i, i + chunkSize).join(' '));
+    i += chunkSize;
+  }
+  return lines;
+}
+
+const RAW_SCENES = [
+  {
+    id: 1, start: 0, duration: 9, transitionIn: "fadeIn", sfx: "drum_intro",
+    narration: "Hơn hai nghìn năm trước, giữa thời kỳ đất nước chìm trong ách đô hộ, hai người phụ nữ đã đứng lên, khởi xướng một cuộc khởi nghĩa làm rung chuyển cả một vùng đất."
+  },
+  {
+    id: 2, start: 9, duration: 9, transitionIn: "crossDissolve", sfx: "wind",
+    narration: "Người dân phải sống dưới sự cai trị hà khắc, chịu nhiều áp bức và bóc lột. Nỗi bất bình âm ỉ ngày càng lan rộng trong lòng dân chúng."
+  },
+  {
+    id: 3, start: 18, duration: 9, transitionIn: "radialLight", sfx: "rising",
+    narration: "Biến cố xảy ra khi Thi Sách, chồng của Trưng Trắc, bị Thái thú Tô Định sát hại. Nỗi đau riêng hòa cùng nỗi căm phẫn trước ách cai trị, trở thành động lực thúc đẩy quyết tâm đứng lên."
+  },
+  {
+    id: 4, start: 27, duration: 9, transitionIn: "goldenFlash", sfx: "drum",
+    narration: "Tại Hát Môn, Trưng Trắc cùng em gái Trưng Nhị dựng cờ khởi nghĩa. Lời thề cứu nước vang lên, tập hợp những người chung chí hướng."
+  },
+  {
+    id: 5, start: 36, duration: 9, transitionIn: "parallaxSlide", sfx: "footsteps",
+    narration: "Tiếng gọi của Hai Bà nhanh chóng lan rộng. Từ nhiều vùng đất, đông đảo nhân dân và các thủ lĩnh địa phương cùng hướng về ngọn cờ khởi nghĩa."
+  },
+  {
+    id: 6, start: 45, duration: 9, transitionIn: "goldenFlash", sfx: "whoosh",
+    narration: "Đầu năm 40, cuộc khởi nghĩa chính thức bùng nổ. Ngọn cờ đỏ tung bay, biểu tượng cho khát vọng giành lại quyền tự chủ."
+  },
+  {
+    id: 7, start: 54, duration: 9, transitionIn: "mapReveal", sfx: "rising",
+    narration: "Khởi nghĩa lan rộng khắp nơi. Nhiều thành trì hưởng ứng, bộ máy cai trị của nhà Đông Hán tại Giao Chỉ nhanh chóng bị lung lay."
+  },
+  {
+    id: 8, start: 63, duration: 9, transitionIn: "zoomTransition", sfx: "drum",
+    narration: "Luy Lâu, trung tâm cai trị của nhà Đông Hán tại Giao Chỉ, bị nghĩa quân chiếm giữ. Chính quyền đô hộ tại đây bị đánh đổ."
+  },
+  {
+    id: 9, start: 72, duration: 9, transitionIn: "radialLight", sfx: "drum_royal",
+    narration: "Thắng lợi của cuộc khởi nghĩa mở ra một giai đoạn tự chủ. Trưng Trắc lên ngôi, xưng Trưng Nữ Vương và đóng đô tại Mê Linh."
+  },
+  {
+    id: 10, start: 81, duration: 9, transitionIn: "crossDissolve", sfx: "wind_cold",
+    narration: "Nhưng nền tự chủ non trẻ phải đối mặt với thử thách mới. Năm 42, nhà Đông Hán sai tướng Mã Viện đem quân sang đàn áp cuộc khởi nghĩa."
+  },
+  {
+    id: 11, start: 90, duration: 9, transitionIn: "particleTransition", sfx: "elephant",
+    narration: "Trước sức ép của đạo quân đông đảo, Hai Bà Trưng cùng nghĩa quân kiên cường chống trả. Dù cuộc kháng chiến cuối cùng không giành được thắng lợi, ý chí độc lập của dân tộc vẫn không bị khuất phục."
+  },
+  {
+    id: 12, start: 99, duration: 9, transitionIn: "glowStrokeReveal", sfx: "finale",
+    narration: "Cuộc khởi nghĩa năm 40 đã để lại dấu ấn sâu đậm trong lịch sử dân tộc. Hơn hai nghìn năm trôi qua, tên tuổi Hai Bà Trưng vẫn là biểu tượng của lòng yêu nước, ý chí tự chủ và tinh thần quật cường của người Việt Nam."
+  }
+];
+
+const SCENES_DATA = RAW_SCENES.map(s => ({
+  ...s,
+  lines: splitIntoShortLines(s.narration)
+}));
+
+const TOTAL_DURATION = 108;
+
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.virtualWidth = 1920;
+    this.virtualHeight = 1080;
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+  }
+
+  resize() {
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const targetW = Math.max(640, Math.round(rect.width * dpr));
+    const targetH = Math.max(360, Math.round(rect.height * dpr));
+    if (this.canvas.width !== targetW || this.canvas.height !== targetH) {
+      this.canvas.width = targetW;
+      this.canvas.height = targetH;
+    }
+  }
+
+  beginFrame() {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.scale(this.canvas.width / this.virtualWidth, this.canvas.height / this.virtualHeight);
+    ctx.fillStyle = PALETTE.bgDark;
+    ctx.fillRect(0, 0, this.virtualWidth, this.virtualHeight);
+  }
+
+  endFrame() {
+    this.ctx.restore();
+  }
+
+  drawVolumetricRays(ctx, originX, originY, spreadAngle, baseAngle, rayCount, intensity, time, color = 'rgba(255, 184, 77,') {
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (let i = 0; i < rayCount; i++) {
+      const ratio = rayCount > 1 ? (i / (rayCount - 1)) - 0.5 : 0;
+      const sway = Math.sin(time * 0.7 + i * 1.3) * 0.03;
+      const angle = baseAngle + ratio * spreadAngle + sway;
+      const widthAngle = (spreadAngle / rayCount) * 0.65;
+      const len = 1800;
+      const alpha = intensity * (0.55 + 0.45 * Math.sin(time * 1.1 + i * 2.1));
+
+      const grad = ctx.createLinearGradient(
+        originX, originY,
+        originX + Math.cos(angle) * len,
+        originY + Math.sin(angle) * len
+      );
+      grad.addColorStop(0, `${color} ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.55, `${color} ${(alpha * 0.35).toFixed(3)})`);
+      grad.addColorStop(1, `${color} 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(originX + Math.cos(angle - widthAngle) * len, originY + Math.sin(angle - widthAngle) * len);
+      ctx.lineTo(originX + Math.cos(angle + widthAngle) * len, originY + Math.sin(angle + widthAngle) * len);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  drawRadialGlow(ctx, x, y, radius, innerColor, outerColor = 'rgba(8,13,26,0)', composite = 'screen') {
+    ctx.save();
+    ctx.globalCompositeOperation = composite;
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    grad.addColorStop(0, innerColor);
+    grad.addColorStop(1, outerColor);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  drawAtmosphericHaze(ctx, yTop, height, color = 'rgba(16, 26, 42, 0.45)') {
+    const grad = ctx.createLinearGradient(0, yTop, 0, yTop + height);
+    grad.addColorStop(0, 'rgba(8, 13, 26, 0)');
+    grad.addColorStop(0.5, color);
+    grad.addColorStop(1, 'rgba(8, 13, 26, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, yTop, 1920, height);
+  }
+
+  drawVignette(ctx, strength = 0.62) {
+    ctx.save();
+    const grad = ctx.createRadialGradient(960, 540, 460, 960, 540, 1180);
+    grad.addColorStop(0, 'rgba(8, 13, 26, 0)');
+    grad.addColorStop(0.7, `rgba(8, 13, 26, ${(strength * 0.45).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(4, 7, 15, ${strength.toFixed(3)})`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1920, 1080);
+    ctx.restore();
+  }
+}
+
+class Camera {
+  constructor() {
+    this.x = 0;
+    this.y = 0;
+    this.zoom = 1.0;
+    this.tilt = 0;
+  }
+
+  update(x, y, zoom, tilt = 0) {
+    this.x = x;
+    this.y = y;
+    this.zoom = zoom;
+    this.tilt = tilt;
+  }
+
+  applyLayerTransform(ctx, parallaxFactor = 1.0) {
+    ctx.save();
+    ctx.translate(960, 540);
+    const effectiveZoom = 1 + (this.zoom - 1) * (0.35 + 0.65 * parallaxFactor);
+    ctx.scale(effectiveZoom, effectiveZoom);
+    ctx.rotate(this.tilt * parallaxFactor);
+    ctx.translate(-960 - this.x * parallaxFactor, -540 - this.y * parallaxFactor);
+  }
+
+  restoreLayerTransform(ctx) {
+    ctx.restore();
+  }
+}
+
+class ParticleSystem {
+  constructor() {
+    this.particles = [];
+    const rand = MathUtils.seededRandom(4043);
+    for (let i = 0; i < 110; i++) {
+      this.particles.push({
+        x: rand() * 1920,
+        y: rand() * 1080,
+        size: 1.2 + rand() * 3.4,
+        speedX: 12 + rand() * 32,
+        speedY: -10 - rand() * 26,
+        phase: rand() * Math.PI * 2,
+        freq: 0.8 + rand() * 1.8,
+        layer: rand() < 0.35 ? 0.4 : (rand() < 0.75 ? 1.0 : 1.4),
+        isEmber: rand() > 0.65
+      });
+    }
+  }
+
+  render(ctx, time, options = {}) {
+    const {
+      count = 75,
+      windX = 1.0,
+      riseY = 1.0,
+      alphaScale = 1.0,
+      crimsonMix = 0.15
+    } = options;
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+
+    for (let i = 0; i < Math.min(count, this.particles.length); i++) {
+      const p = this.particles[i];
+      const px = ((p.x + time * p.speedX * windX * p.layer) % 2040 + 2040) % 2040 - 60;
+      const py = ((p.y + time * p.speedY * riseY * p.layer + Math.sin(time * p.freq + p.phase) * 18) % 1160 + 1160) % 1160 - 40;
+      const twinkle = 0.45 + 0.55 * Math.sin(time * p.freq * 2.2 + p.phase);
+      const alpha = twinkle * alphaScale * (p.layer > 1 ? 0.85 : 0.6);
+      if (alpha <= 0.02) continue;
+
+      const isRed = p.isEmber && (i % 10 < crimsonMix * 10);
+      const coreColor = isRed ? `rgba(231, 70, 61, ${alpha.toFixed(3)})` : `rgba(255, 240, 194, ${alpha.toFixed(3)})`;
+      const haloColor = isRed ? `rgba(255, 184, 77, ${(alpha * 0.35).toFixed(3)})` : `rgba(255, 184, 77, ${(alpha * 0.32).toFixed(3)})`;
+
+      ctx.fillStyle = haloColor;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * 2.8 * p.layer, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = coreColor;
+      ctx.beginPath();
+      ctx.arc(px, py, p.size * p.layer, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+class CharacterSystem {
+  static drawDongSonMedallion(ctx, x, y, r, glow = 0.3) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const rays = 8;
+    ctx.fillStyle = glow > 0.4 ? PALETTE.hlOrange : PALETTE.goldBronze;
+    ctx.beginPath();
+    for (let i = 0; i < rays * 2; i++) {
+      const rad = i % 2 === 0 ? r * 0.52 : r * 0.2;
+      const a = (i * Math.PI) / rays;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  static drawHeroine(ctx, opts) {
+    const {
+      who = 'trac',
+      x = 960,
+      y = 700,
+      scale = 1.0,
+      facing = 1,
+      time = 0,
+      expression = 'determined',
+      pose = 'standing',
+      armRightAngle = null,
+      armLeftAngle = null,
+      headPitch = 0,
+      headTilt = 0,
+      windStrength = 1.0,
+      rimLight = 0.85,
+      eyeGlow = 0
+    } = opts;
+
+    const isTrac = who === 'trac';
+    const breath = Math.sin(time * (isTrac ? 2.1 : 2.35)) * 3.2;
+    const walkPhase = pose === 'walking' ? time * 4.5 : 0;
+    const rideBob = pose === 'riding' ? Math.sin(time * 2.4) * 5.0 : 0;
+    const blinkCycle = (time * 0.37 + (isTrac ? 0 : 1.7)) % 4.2;
+    const eyeOpen = blinkCycle > 4.04 ? Math.abs(blinkCycle - 4.12) / 0.08 : 1.0;
+
+    ctx.save();
+    ctx.translate(x, y + rideBob);
+    ctx.scale(scale * facing, scale);
+
+    // Cloak
+    const capeWave1 = Math.sin(time * 3.1 * windStrength) * 26 * windStrength;
+    const capeWave2 = Math.cos(time * 2.4 * windStrength + 1.1) * 34 * windStrength;
+    const capeSpread = pose === 'oath' ? 42 : (pose === 'riding' ? 55 : 22);
+
+    ctx.save();
+    const capeGrad = ctx.createLinearGradient(-30, -210, -140 - capeSpread, 40);
+    capeGrad.addColorStop(0, '#7A1618');
+    capeGrad.addColorStop(0.55, '#B22424');
+    capeGrad.addColorStop(1, '#E7463D');
+    ctx.fillStyle = capeGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.0;
+
+    ctx.beginPath();
+    ctx.moveTo(-22, -218 + breath * 0.5);
+    ctx.bezierCurveTo(-85 - capeSpread * 0.5, -150 + capeWave1 * 0.4, -125 - capeSpread + capeWave1, -40, -135 - capeSpread + capeWave2, 35);
+    ctx.quadraticCurveTo(-70 + capeWave1 * 0.5, 48, -15, 28);
+    ctx.lineTo(18, -212 + breath * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(232, 199, 126, 0.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-24, -205);
+    ctx.quadraticCurveTo(-80 - capeSpread * 0.4 + capeWave1 * 0.5, -80, -95 - capeSpread * 0.7 + capeWave2 * 0.8, 34);
+    ctx.stroke();
+    ctx.restore();
+
+    // Long Black Hair
+    const hairSway = Math.sin(time * 2.8 * windStrength + 0.6) * 18 * windStrength;
+    ctx.save();
+    ctx.fillStyle = '#0B0F1A';
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-16, -268 + breath * 0.6);
+    ctx.bezierCurveTo(-52, -225, -62 + hairSway * 0.6, -155, -54 + hairSway, -95);
+    ctx.quadraticCurveTo(-30 + hairSway * 0.5, -108, -12, -165);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Legs / Robe
+    if (pose !== 'riding' && pose !== 'enthroned') {
+      const leftLegAngle = pose === 'walking' ? Math.sin(walkPhase) * 0.28 : -0.04;
+      const rightLegAngle = pose === 'walking' ? -Math.sin(walkPhase) * 0.28 : 0.05;
+
+      ctx.save();
+      ctx.translate(-10, -85);
+      ctx.rotate(leftLegAngle);
+      ctx.fillStyle = '#121B2D';
+      ctx.strokeStyle = PALETTE.goldDark;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-11, 0, 22, 95, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.fillRect(-10, 46, 20, 42);
+      ctx.strokeRect(-10, 46, 20, 42);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(12, -85);
+      ctx.rotate(rightLegAngle);
+      ctx.fillStyle = '#162136';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.roundRect(-11, 0, 23, 98, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.goldBronze;
+      ctx.fillRect(-10, 48, 21, 44);
+      ctx.strokeRect(-10, 48, 21, 44);
+      ctx.restore();
+    } else if (pose === 'enthroned') {
+      ctx.save();
+      const robeGrad = ctx.createLinearGradient(0, -105, 0, 45);
+      robeGrad.addColorStop(0, '#8E1B1E');
+      robeGrad.addColorStop(1, '#101A2A');
+      ctx.fillStyle = robeGrad;
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-36, -105);
+      ctx.lineTo(42, -105);
+      ctx.lineTo(58, 38);
+      ctx.lineTo(-48, 38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = PALETTE.goldBronze;
+      ctx.fillRect(-10, -102, 22, 138);
+      ctx.strokeStyle = PALETTE.hlWhite;
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(-10, -102, 22, 138);
+      ctx.restore();
+    }
+
+    // Back Arm
+    const defaultLeftArm = pose === 'oath' ? -0.35 : (pose === 'riding' ? -0.55 : 0.15 + Math.sin(time * 1.8) * 0.04);
+    const lArmRot = armLeftAngle !== null ? armLeftAngle : defaultLeftArm;
+    ctx.save();
+    ctx.translate(22, -206 + breath * 0.6);
+    ctx.rotate(lArmRot);
+    ctx.fillStyle = PALETTE.goldDark;
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 14, 18, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#1B2538';
+    ctx.beginPath();
+    ctx.roundRect(-8, 12, 16, 68, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.fillRect(-8, 48, 16, 26);
+    ctx.fillStyle = '#E8C77E';
+    ctx.beginPath();
+    ctx.arc(0, 84, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Torso & Armor
+    ctx.save();
+    ctx.translate(0, breath * 0.5);
+    ctx.fillStyle = '#141E30';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-26, -125);
+    ctx.lineTo(28, -125);
+    ctx.lineTo(38, -42);
+    ctx.lineTo(-34, -42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-31, -50);
+    ctx.lineTo(35, -50);
+    ctx.moveTo(0, -122);
+    ctx.lineTo(2, -43);
+    ctx.stroke();
+
+    const armorGrad = ctx.createLinearGradient(-28, -220, 32, -120);
+    armorGrad.addColorStop(0, PALETTE.goldDark);
+    armorGrad.addColorStop(0.45, PALETTE.goldBronze);
+    armorGrad.addColorStop(1, '#7D5828');
+    ctx.fillStyle = armorGrad;
+    ctx.strokeStyle = PALETTE.hlWhite;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(-27, -216);
+    ctx.quadraticCurveTo(0, -224, 27, -216);
+    ctx.lineTo(23, -125);
+    ctx.quadraticCurveTo(0, -118, -23, -125);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.hlCrimson;
+    ctx.fillRect(-24, -134, 48, 13);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.strokeRect(-24, -134, 48, 13);
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.fillRect(-8, -136, 16, 17);
+
+    CharacterSystem.drawDongSonMedallion(ctx, 4, -176, isTrac ? 17 : 14, rimLight);
+
+    ctx.fillStyle = '#DFBA74';
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(-9, -236, 18, 22, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-16, -219);
+    ctx.lineTo(0, -206);
+    ctx.lineTo(18, -219);
+    ctx.stroke();
+    ctx.restore();
+
+    // Head & Expression
+    ctx.save();
+    ctx.translate(2, -242 + breath * 0.65);
+    ctx.rotate(headPitch + headTilt + Math.sin(time * 1.4) * 0.015);
+
+    ctx.fillStyle = '#090D18';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 1.8;
+    if (isTrac) {
+      ctx.beginPath();
+      ctx.arc(-6, -34, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(-26, -26);
+      ctx.lineTo(16, -42);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.hlWhite;
+      ctx.beginPath();
+      ctx.arc(17, -42.5, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(-9, -31, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.hlCrimson;
+      ctx.beginPath();
+      ctx.moveTo(-16, -30);
+      ctx.quadraticCurveTo(-45 + hairSway * 0.5, -25, -52 + hairSway, 12);
+      ctx.quadraticCurveTo(-36 + hairSway * 0.4, -8, -18, -22);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const faceGrad = ctx.createLinearGradient(-16, -24, 22, 16);
+    faceGrad.addColorStop(0, '#C89B54');
+    faceGrad.addColorStop(0.55, '#E8C77E');
+    faceGrad.addColorStop(1, '#FFF0C2');
+    ctx.fillStyle = faceGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-14, -22);
+    ctx.quadraticCurveTo(6, -28, 17, -15);
+    ctx.lineTo(19, -5);
+    ctx.lineTo(22, 3);
+    ctx.lineTo(18, 6);
+    ctx.lineTo(18, 12);
+    ctx.quadraticCurveTo(15, 22, 3, 23);
+    ctx.quadraticCurveTo(-13, 18, -16, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#090D18';
+    ctx.beginPath();
+    ctx.moveTo(-15, -18);
+    ctx.quadraticCurveTo(-2, -26, 14, -19);
+    ctx.quadraticCurveTo(2, -16, -6, -6);
+    ctx.quadraticCurveTo(-9, 8, -15, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -17);
+    ctx.quadraticCurveTo(2, -22, 16, -15);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.beginPath();
+    ctx.arc(-7, 10, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    let browAngle = 0, browY = -9, mouthCurve = 0, mouthOpen = 0;
+    if (expression === 'grief') { browAngle = -0.25; browY = -8; mouthCurve = -2.2; }
+    else if (expression === 'pensive') { browAngle = -0.1; browY = -8.5; mouthCurve = -0.8; }
+    else if (expression === 'determined' || expression === 'stern' || expression === 'focused') { browAngle = 0.24; browY = -7.8; mouthCurve = -0.5; }
+    else if (expression === 'proud') { browAngle = 0.08; browY = -9.5; mouthCurve = 2.4; }
+    else { browAngle = 0.04; browY = -9; mouthCurve = 0.8; }
+
+    ctx.save();
+    ctx.translate(11, browY);
+    ctx.rotate(browAngle);
+    ctx.strokeStyle = '#090D18';
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(-6, 0);
+    ctx.quadraticCurveTo(0, -1.5, 6, 0.5);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(11, -3.5);
+    if (eyeOpen > 0.15) {
+      ctx.fillStyle = '#FFF0C2';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.5, 2.6 * eyeOpen, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = eyeGlow > 0.2 ? PALETTE.hlOrange : '#101A2A';
+      ctx.beginPath();
+      ctx.arc(1.2, 0, 2.1 * Math.min(1, eyeOpen), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(1.9, -0.7, 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = '#090D18';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-4.5, 0.5);
+      ctx.quadraticCurveTo(0, 1.8, 4.5, 0.5);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = '#7A1618';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(12, 11.5);
+    ctx.quadraticCurveTo(15.5, 11.5 + mouthCurve, 18.5, 11.2);
+    if (mouthOpen > 0) ctx.quadraticCurveTo(15.5, 11.5 + mouthOpen, 12, 11.5);
+    ctx.stroke();
+    ctx.restore();
+
+    // Front Arm & Sword
+    const defaultRightArm = pose === 'oath'
+      ? -2.35 + Math.sin(time * 2.5) * 0.04
+      : (pose === 'riding' ? -0.75 + Math.sin(time * 2.4) * 0.05 : -0.18 + Math.sin(time * 1.9 + 1) * 0.04);
+    const rArmRot = armRightAngle !== null ? armRightAngle : defaultRightArm;
+
+    ctx.save();
+    ctx.translate(-16, -206 + breath * 0.6);
+    ctx.rotate(rArmRot);
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.strokeStyle = PALETTE.hlWhite;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.ellipse(0, 5, 16, 20, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    if (!isTrac) CharacterSystem.drawDongSonMedallion(ctx, 0, 5, 9, rimLight);
+
+    ctx.fillStyle = '#182338';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.roundRect(-8, 14, 16, 70, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.fillRect(-8.5, 52, 17, 26);
+    ctx.strokeRect(-8.5, 52, 17, 26);
+
+    ctx.fillStyle = '#E8C77E';
+    ctx.beginPath();
+    ctx.arc(0, 86, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (pose === 'oath' || pose === 'riding') {
+      ctx.save();
+      ctx.translate(0, 86);
+      ctx.rotate(pose === 'oath' ? 0.12 : 0.65);
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.fillRect(-3, -14, 6, 28);
+      ctx.fillStyle = PALETTE.hlOrange;
+      ctx.fillRect(-13, 10, 26, 5);
+      const bladeGrad = ctx.createLinearGradient(0, 15, 0, 155);
+      bladeGrad.addColorStop(0, PALETTE.goldWarm);
+      bladeGrad.addColorStop(0.5, PALETTE.hlWhite);
+      bladeGrad.addColorStop(1, PALETTE.goldBronze);
+      ctx.fillStyle = bladeGrad;
+      ctx.beginPath();
+      ctx.moveTo(-5.5, 15); ctx.lineTo(5.5, 15); ctx.lineTo(2.5, 145); ctx.lineTo(0, 162); ctx.lineTo(-2.5, 145);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
+
+    if (rimLight > 0.1) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.strokeStyle = `rgba(255, 240, 194, ${(rimLight * 0.42).toFixed(3)})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(18, -264);
+      ctx.quadraticCurveTo(28, -235, 28, -125);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  static drawWarElephant(ctx, opts) {
+    const { x = 960, y = 820, scale = 1.0, facing = 1, time = 0, walkSpeed = 1.0, riderTrac = true, riderNhi = true, windStrength = 1.0 } = opts;
+    const stride = time * 2.4 * walkSpeed;
+    const bodyBob = Math.abs(Math.sin(stride)) * -7;
+    const bodyPitch = Math.sin(stride * 2) * 0.015;
+
+    ctx.save();
+    ctx.translate(x, y + bodyBob);
+    ctx.scale(scale * facing, scale);
+    ctx.rotate(bodyPitch);
+
+    ctx.fillStyle = 'rgba(4, 7, 15, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(0, 130 - bodyBob, 210, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const drawLeg = (lx, ly, phase, isBack) => {
+      const swing = Math.sin(stride + phase) * 0.24;
+      const lift = Math.max(0, Math.cos(stride + phase)) * -10;
+      ctx.save();
+      ctx.translate(lx, ly + lift);
+      ctx.rotate(swing);
+      ctx.fillStyle = isBack ? '#101828' : '#182338';
+      ctx.strokeStyle = isBack ? PALETTE.goldDark : PALETTE.goldBronze;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(-24, 0); ctx.lineTo(24, 0); ctx.lineTo(20, 128); ctx.lineTo(-20, 128);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-20, 114); ctx.lineTo(20, 114);
+      ctx.stroke();
+      ctx.restore();
+    };
+
+    drawLeg(-105, 0, Math.PI, true);
+    drawLeg(95, 0, 0, true);
+
+    ctx.save();
+    ctx.translate(-175, -65);
+    ctx.rotate(Math.sin(time * 3.2) * 0.15);
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(-22, 45, -14, 95);
+    ctx.stroke();
+    ctx.restore();
+
+    const bodyGrad = ctx.createLinearGradient(-180, -165, 190, 45);
+    bodyGrad.addColorStop(0, '#101A2A');
+    bodyGrad.addColorStop(0.5, '#1D293E');
+    bodyGrad.addColorStop(1, '#26354E');
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.moveTo(-175, -55);
+    ctx.bezierCurveTo(-185, -145, -75, -175, 45, -162);
+    ctx.bezierCurveTo(115, -155, 165, -135, 185, -75);
+    ctx.bezierCurveTo(192, -15, 155, 35, 95, 35);
+    ctx.lineTo(-105, 35);
+    ctx.bezierCurveTo(-155, 35, -175, -10, -175, -55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const blanketGrad = ctx.createLinearGradient(-90, -160, 75, 25);
+    blanketGrad.addColorStop(0, '#6B1316');
+    blanketGrad.addColorStop(0.5, '#B22424');
+    blanketGrad.addColorStop(1, '#8E1B1E');
+    ctx.fillStyle = blanketGrad;
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-95, -152);
+    ctx.quadraticCurveTo(-5, -164, 78, -148);
+    ctx.lineTo(88, 12);
+    ctx.quadraticCurveTo(-5, 24, -102, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    CharacterSystem.drawDongSonMedallion(ctx, -8, -68, 36, 0.7);
+
+    drawLeg(-95, 5, 0, false);
+    drawLeg(105, 5, Math.PI, false);
+
+    ctx.save();
+    ctx.translate(162, -92);
+    ctx.rotate(Math.sin(stride) * 0.04);
+    ctx.fillStyle = '#1D293E';
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.arc(10, -10, 62, -Math.PI * 0.85, Math.PI * 0.45);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.goldBronze;
+    ctx.strokeStyle = PALETTE.hlWhite;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(15, -66); ctx.quadraticCurveTo(58, -42, 66, 8); ctx.lineTo(35, 12); ctx.quadraticCurveTo(30, -28, 8, -52);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const trunkCurl = Math.sin(time * 2.1) * 16;
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.6;
+    ctx.fillStyle = '#192438';
+    ctx.beginPath();
+    ctx.moveTo(58, 4);
+    ctx.bezierCurveTo(95, 25, 105 + trunkCurl, 95, 78 + trunkCurl * 1.3, 145);
+    ctx.quadraticCurveTo(64 + trunkCurl * 1.2, 152, 60 + trunkCurl, 136);
+    ctx.bezierCurveTo(75 + trunkCurl * 0.6, 85, 65, 38, 34, 22);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.hlWhite;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(42, 24); ctx.quadraticCurveTo(118, 44, 158, -6); ctx.quadraticCurveTo(116, 26, 48, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(96, 22); ctx.lineTo(94, 32); ctx.moveTo(124, 14); ctx.lineTo(123, 22);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(-18, -12);
+    ctx.rotate(Math.sin(time * 2.8) * 0.08);
+    ctx.fillStyle = '#151F30';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(-12, 14, 28, 44, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.beginPath();
+    ctx.arc(34, -14, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = PALETTE.goldDark;
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.roundRect(-68, -182, 122, 34, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    if (riderNhi) {
+      CharacterSystem.drawHeroine(ctx, { who: 'nhi', x: -32, y: -158, scale: 0.78, facing: 1, time, expression: 'determined', pose: 'riding', windStrength });
+    }
+    if (riderTrac) {
+      CharacterSystem.drawHeroine(ctx, { who: 'trac', x: 24, y: -155, scale: 0.82, facing: 1, time, expression: 'proud', pose: 'riding', windStrength });
+    }
+    ctx.restore();
+  }
+
+  static drawCrowdFigure(ctx, opts) {
+    const { x, y, scale = 1, facing = 1, time = 0, phase = 0, role = 'rebel', hasFlag = false, hasSpear = false } = opts;
+    const bob = Math.sin(time * 3.0 + phase) * 2.5;
+    const armWave = role === 'cheering'
+      ? -2.2 + Math.sin(time * 5.0 + phase) * 0.25
+      : (role === 'farmer' ? 0.4 + Math.sin(time * 2.4 + phase) * 0.35 : -0.3 + Math.sin(time * 3.2 + phase) * 0.1);
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+    ctx.scale(scale * facing, scale);
+
+    ctx.fillStyle = role === 'han_soldier' ? '#141B29' : '#182235';
+    ctx.strokeStyle = role === 'han_soldier' ? '#8C6A3B' : PALETTE.goldBronze;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-14, -95); ctx.lineTo(14, -95); ctx.lineTo(18, -32); ctx.lineTo(-18, -32);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const step = (role === 'rebel' || role === 'han_soldier') ? Math.sin(time * 4.2 + phase) * 6 : 0;
+    ctx.beginPath();
+    ctx.moveTo(-8, -32); ctx.lineTo(-10 - step, 0);
+    ctx.moveTo(8, -32); ctx.lineTo(10 + step, 0);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.goldWarm;
+    ctx.beginPath();
+    ctx.arc(0, -108, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (role === 'farmer') {
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.beginPath();
+      ctx.moveTo(-22, -110); ctx.lineTo(0, -126); ctx.lineTo(22, -110);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (role === 'han_soldier') {
+      ctx.fillStyle = '#253147';
+      ctx.beginPath();
+      ctx.arc(0, -111, 11.5, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+    } else {
+      ctx.strokeStyle = PALETTE.hlCrimson;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-10, -112); ctx.lineTo(10, -112);
+      ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(8, -88);
+    ctx.rotate(armWave);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, 38);
+    ctx.stroke();
+
+    if (hasSpear) {
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.moveTo(0, -45); ctx.lineTo(0, 75);
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.hlWhite;
+      ctx.beginPath();
+      ctx.moveTo(-4, -45); ctx.lineTo(0, -60); ctx.lineTo(4, -45);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    if (hasFlag) {
+      ctx.strokeStyle = PALETTE.goldWarm;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -85); ctx.lineTo(0, 65);
+      ctx.stroke();
+      const fw = Math.sin(time * 5.2 + phase) * 10;
+      ctx.fillStyle = PALETTE.hlCrimson;
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, -84); ctx.quadraticCurveTo(28, -88 + fw, 56, -74 - fw * 0.5);
+      ctx.lineTo(52, -46 - fw * 0.5); ctx.quadraticCurveTo(26, -56 + fw, 0, -52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+}
+
+class BackgroundSystem {
+  static drawSkyBackdrop(ctx, topColor = '#080D1A', midColor = '#101A2A', botColor = '#1D2432') {
+    const grad = ctx.createLinearGradient(0, 0, 0, 1080);
+    grad.addColorStop(0, topColor);
+    grad.addColorStop(0.55, midColor);
+    grad.addColorStop(1, botColor);
+    ctx.fillStyle = grad;
+    ctx.fillRect(-200, -100, 2320, 1280);
+  }
+
+  static drawDistantMountains(ctx, baseY, amplitude, seed, fillStyle, strokeStyle) {
+    const rand = MathUtils.seededRandom(seed);
+    ctx.save();
+    ctx.fillStyle = fillStyle;
+    ctx.strokeStyle = strokeStyle;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-250, 1150);
+    ctx.lineTo(-250, baseY);
+    for (let x = -250; x <= 2200; x += 140) {
+      const peakY = baseY - (0.35 + rand() * 0.65) * amplitude;
+      ctx.quadraticCurveTo(x + 70, peakY, x + 140, baseY - rand() * amplitude * 0.35);
+    }
+    ctx.lineTo(2200, 1150);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  static drawDriftingClouds(ctx, time, yBase, count, color = 'rgba(213, 166, 83, 0.14)') {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = 'rgba(16, 26, 42, 0.45)';
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < count; i++) {
+      const cx = ((i * 420 + time * (14 + (i % 3) * 6)) % 2400) - 240;
+      const cy = yBase + Math.sin(i * 2.3) * 65;
+      ctx.beginPath();
+      ctx.moveTo(cx - 110, cy + 16);
+      ctx.quadraticCurveTo(cx - 85, cy - 18, cx - 35, cy - 12);
+      ctx.quadraticCurveTo(cx + 5, cy - 36, cx + 55, cy - 10);
+      ctx.quadraticCurveTo(cx + 105, cy - 16, cx + 125, cy + 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  static drawThatchedHouse(ctx, x, y, scale = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#141D2E';
+    ctx.strokeStyle = PALETTE.goldDark;
+    ctx.lineWidth = 2;
+    ctx.fillRect(-85, -75, 170, 75);
+    ctx.strokeRect(-85, -75, 170, 75);
+    ctx.fillStyle = 'rgba(255, 184, 77, 0.22)';
+    ctx.fillRect(-18, -52, 36, 52);
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.strokeRect(-18, -52, 36, 52);
+    ctx.fillStyle = '#1E2738';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(-115, -72); ctx.lineTo(-65, -135); ctx.lineTo(65, -135); ctx.lineTo(115, -72);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(232, 199, 126, 0.35)';
+    ctx.lineWidth = 1.1;
+    for (let i = -80; i <= 80; i += 20) {
+      ctx.beginPath();
+      ctx.moveTo(i * 0.65, -132); ctx.lineTo(i * 1.15, -74);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  static drawBambooCluster(ctx, x, y, scale, time, wind = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const stalks = [-28, -12, 4, 20, 34];
+    stalks.forEach((sx, idx) => {
+      const sway = Math.sin(time * 2.2 * wind + idx * 0.9) * (16 + idx * 3);
+      ctx.strokeStyle = idx % 2 === 0 ? PALETTE.goldBronze : PALETTE.goldDark;
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.quadraticCurveTo(sx + sway * 0.4, -140, sx + sway, -280);
+      ctx.stroke();
+      for (let h = 60; h <= 260; h += 50) {
+        const ratio = h / 280;
+        const nx = sx + sway * ratio * ratio;
+        const ny = -h;
+        ctx.beginPath();
+        ctx.moveTo(nx - 4, ny); ctx.lineTo(nx + 4, ny);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(213, 166, 83, 0.55)';
+        ctx.beginPath();
+        ctx.ellipse(nx + 14, ny - 6, 14, 3, -0.35 + sway * 0.01, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+    ctx.restore();
+  }
+
+  static drawRiceFields(ctx, yStart, time, wind = 1.0) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, yStart, 0, 1080);
+    grad.addColorStop(0, '#121C2E');
+    grad.addColorStop(1, '#080D1A');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-200, yStart, 2320, 1080 - yStart);
+    for (let row = 0; row < 5; row++) {
+      const ry = yStart + 24 + row * 48;
+      ctx.strokeStyle = row % 2 === 0 ? 'rgba(213, 166, 83, 0.45)' : 'rgba(169, 124, 66, 0.35)';
+      ctx.lineWidth = 1.5;
+      for (let rx = -100; rx < 2050; rx += 22) {
+        const wave = Math.sin(time * 3.1 * wind + rx * 0.015 + row) * 9;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.quadraticCurveTo(rx + wave * 0.5, ry - 14, rx + wave, ry - 26);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  static drawWarFlag(ctx, x, y, width, height, time, wind = 1.0) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(0, 0); ctx.lineTo(0, 480);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.hlOrange;
+    ctx.beginPath();
+    ctx.moveTo(-10, 0); ctx.lineTo(0, -34); ctx.lineTo(10, 0);
+    ctx.closePath();
+    ctx.fill();
+
+    const segs = 18;
+    const stepX = width / segs;
+    const topPts = [], botPts = [];
+    for (let i = 0; i <= segs; i++) {
+      const ratio = i / segs;
+      const px = i * stepX;
+      const wave = Math.sin(time * 4.5 * wind - ratio * 5.2) * (28 * ratio * wind) + Math.cos(time * 2.8 * wind - ratio * 3.0) * (10 * ratio);
+      topPts.push({ x: px, y: 12 + wave });
+      botPts.push({ x: px, y: 12 + height + wave * 1.15 });
+    }
+
+    const flagGrad = ctx.createLinearGradient(0, 0, width, height);
+    flagGrad.addColorStop(0, '#9E1B1E');
+    flagGrad.addColorStop(0.5, '#E7463D');
+    flagGrad.addColorStop(1, '#B82524');
+    ctx.fillStyle = flagGrad;
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 3.2;
+
+    ctx.beginPath();
+    ctx.moveTo(topPts[0].x, topPts[0].y);
+    for (let i = 1; i <= segs; i++) ctx.lineTo(topPts[i].x, topPts[i].y);
+    for (let i = segs; i >= 0; i--) ctx.lineTo(botPts[i].x, botPts[i].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const midIdx = Math.floor(segs * 0.42);
+    const centerY = (topPts[midIdx].y + botPts[midIdx].y) * 0.5;
+    CharacterSystem.drawDongSonMedallion(ctx, topPts[midIdx].x, centerY, height * 0.24, 0.9);
+    ctx.restore();
+  }
+
+  static drawLuyLauCitadel(ctx, x, y, scale, flagProgress, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+    const wallGrad = ctx.createLinearGradient(0, -260, 0, 0);
+    wallGrad.addColorStop(0, '#1D293E');
+    wallGrad.addColorStop(1, '#0F1726');
+    ctx.fillStyle = wallGrad;
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-460, 0); ctx.lineTo(-420, -155); ctx.lineTo(420, -155); ctx.lineTo(460, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    for (let bx = -400; bx <= 380; bx += 42) {
+      ctx.fillStyle = '#192336';
+      ctx.fillRect(bx, -175, 24, 20);
+      ctx.strokeRect(bx, -175, 24, 20);
+    }
+
+    ctx.fillStyle = '#080D1A';
+    ctx.beginPath();
+    ctx.arc(0, -65, 58, Math.PI, 0);
+    ctx.lineTo(58, 0); ctx.lineTo(-58, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#182234';
+    ctx.fillRect(-135, -245, 270, 70);
+    ctx.strokeRect(-135, -245, 270, 70);
+
+    ctx.fillStyle = '#232F46';
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(-175, -242); ctx.quadraticCurveTo(0, -270, 175, -242);
+    ctx.lineTo(130, -295); ctx.quadraticCurveTo(0, -310, -130, -295);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    const flagY = MathUtils.lerp(-295, -455, flagProgress);
+    BackgroundSystem.drawWarFlag(ctx, 0, flagY, 150, 88, time, 1.15);
+    ctx.restore();
+  }
+
+  static drawMeLinhPalace(ctx, time) {
+    const pillarXs = [240, 560, 1360, 1680];
+    pillarXs.forEach(px => {
+      const pGrad = ctx.createLinearGradient(px - 36, 0, px + 36, 0);
+      pGrad.addColorStop(0, '#0E1624');
+      pGrad.addColorStop(0.5, '#253147');
+      pGrad.addColorStop(1, '#0E1624');
+      ctx.fillStyle = pGrad;
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.2;
+      ctx.fillRect(px - 34, 60, 68, 920);
+      ctx.strokeRect(px - 34, 60, 68, 920);
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.beginPath();
+      ctx.moveTo(px - 34, 210); ctx.lineTo(px + 34, 210);
+      ctx.moveTo(px - 34, 820); ctx.lineTo(px + 34, 820);
+      ctx.stroke();
+    });
+
+    ctx.save();
+    ctx.translate(960, 460);
+    ctx.strokeStyle = 'rgba(213, 166, 83, 0.38)';
+    ctx.lineWidth = 3;
+    for (let r = 80; r <= 310; r += 46) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    CharacterSystem.drawDongSonMedallion(ctx, 0, 0, 140, 0.85);
+    ctx.restore();
+
+    for (let s = 0; s < 4; s++) {
+      const w = 780 - s * 70;
+      const y = 890 - s * 28;
+      ctx.fillStyle = s % 2 === 0 ? '#182234' : '#212E45';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2;
+      ctx.fillRect(960 - w / 2, y, w, 28);
+      ctx.strokeRect(960 - w / 2, y, w, 28);
+    }
+
+    ctx.fillStyle = '#2A181A';
+    ctx.strokeStyle = PALETTE.hlOrange;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.roundRect(875, 560, 170, 220, 16);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  static drawGiaoChiMap(ctx, localT, time) {
+    ctx.save();
+    const mapGrad = ctx.createRadialGradient(960, 540, 100, 960, 540, 950);
+    mapGrad.addColorStop(0, '#182438');
+    mapGrad.addColorStop(1, '#080D1A');
+    ctx.fillStyle = mapGrad;
+    ctx.fillRect(0, 0, 1920, 1080);
+
+    ctx.strokeStyle = 'rgba(213, 166, 83, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(960, 540, 440, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(960, 540, 460, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 3.2;
+    ctx.fillStyle = 'rgba(29, 36, 50, 0.65)';
+    ctx.beginPath();
+    ctx.moveTo(420, 140);
+    ctx.quadraticCurveTo(780, 160, 1180, 220);
+    ctx.quadraticCurveTo(1320, 340, 1240, 480);
+    ctx.quadraticCurveTo(1120, 620, 1060, 780);
+    ctx.quadraticCurveTo(990, 920, 940, 980);
+    ctx.lineTo(420, 980);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(232, 199, 126, 0.45)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(520, 260); ctx.quadraticCurveTo(790, 380, 1210, 470);
+    ctx.moveTo(640, 210); ctx.quadraticCurveTo(860, 340, 1180, 390);
+    ctx.moveTo(610, 520); ctx.quadraticCurveTo(840, 610, 1090, 660);
+    ctx.stroke();
+
+    const nodes = [
+      { name: 'HÁT MÔN', x: 790, y: 375, activateAt: 0.05 },
+      { name: 'MÊ LINH', x: 845, y: 325, activateAt: 0.22 },
+      { name: 'CỔ LOA', x: 935, y: 355, activateAt: 0.34 },
+      { name: 'CHU DIÊN', x: 870, y: 455, activateAt: 0.44 },
+      { name: 'CỬU CHÂN', x: 840, y: 650, activateAt: 0.56 },
+      { name: 'NHẬT NAM', x: 895, y: 825, activateAt: 0.66 },
+      { name: 'LUY LÂU', x: 1055, y: 390, activateAt: 0.72, isTarget: true }
+    ];
+
+    const origin = nodes[0];
+    nodes.slice(1).forEach(node => {
+      const progress = MathUtils.clamp((localT - node.activateAt + 0.15) / 0.2, 0, 1);
+      if (progress > 0) {
+        ctx.save();
+        ctx.strokeStyle = node.isTarget ? PALETTE.hlCrimson : PALETTE.hlOrange;
+        ctx.lineWidth = node.isTarget ? 4.2 : 2.8;
+        ctx.shadowColor = PALETTE.hlOrange;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(origin.x, origin.y);
+        ctx.lineTo(MathUtils.lerp(origin.x, node.x, progress), MathUtils.lerp(origin.y, node.y, progress));
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+
+    nodes.forEach(node => {
+      const active = localT >= node.activateAt;
+      const pulse = active ? 1 + 0.25 * Math.sin(time * 5 + node.x) : 1;
+      if (active) {
+        const glowColor = node.isTarget ? 'rgba(231, 70, 61, 0.45)' : 'rgba(255, 184, 77, 0.42)';
+        const grad = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, (node.isTarget ? 54 : 36) * pulse);
+        grad.addColorStop(0, glowColor);
+        grad.addColorStop(1, 'rgba(8,13,26,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, (node.isTarget ? 54 : 36) * pulse, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = active ? (node.isTarget ? PALETTE.hlCrimson : PALETTE.hlOrange) : PALETTE.goldDark;
+      ctx.strokeStyle = PALETTE.hlWhite;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, node.isTarget ? 11 : 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = `700 ${node.isTarget ? 21 : 17}px "Be Vietnam Pro", sans-serif`;
+      ctx.fillStyle = active ? PALETTE.hlWhite : 'rgba(232, 199, 126, 0.55)';
+      ctx.fillText(node.name, node.x + 18, node.y + 6);
+    });
+    ctx.restore();
+  }
+
+  static drawMemorialTemple(ctx, x, y, scale, glowIntensity, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    ctx.save();
+    ctx.translate(0, -240);
+    ctx.rotate(time * 0.06);
+    ctx.strokeStyle = `rgba(255, 184, 77, ${(0.25 + glowIntensity * 0.55).toFixed(3)})`;
+    ctx.lineWidth = 2.4;
+    for (let r = 90; r <= 340; r += 50) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    CharacterSystem.drawDongSonMedallion(ctx, 0, 0, 160, glowIntensity);
+    ctx.restore();
+
+    for (let i = 0; i < 4; i++) {
+      const w = 560 - i * 45;
+      ctx.fillStyle = '#151F30';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2;
+      ctx.fillRect(-w / 2, -i * 22, w, 22);
+      ctx.strokeRect(-w / 2, -i * 22, w, 22);
+    }
+
+    ctx.fillStyle = '#121A2B';
+    ctx.strokeStyle = PALETTE.goldWarm;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(-210, -230, 420, 142);
+    ctx.strokeRect(-210, -230, 420, 142);
+
+    const doorGrad = ctx.createLinearGradient(0, -210, 0, -88);
+    doorGrad.addColorStop(0, 'rgba(255, 184, 77, 0.55)');
+    doorGrad.addColorStop(1, 'rgba(231, 70, 61, 0.25)');
+    ctx.fillStyle = doorGrad;
+    ctx.fillRect(-45, -205, 90, 117);
+    ctx.strokeRect(-45, -205, 90, 117);
+
+    const drawRoofTier = (ry, halfW, h) => {
+      ctx.fillStyle = '#1D273B';
+      ctx.strokeStyle = PALETTE.hlOrange;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-halfW, ry); ctx.quadraticCurveTo(0, ry - 18, halfW, ry);
+      ctx.lineTo(halfW * 0.72, ry - h); ctx.quadraticCurveTo(0, ry - h - 14, -halfW * 0.72, ry - h);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    drawRoofTier(-225, 275, 58);
+    drawRoofTier(-280, 205, 52);
+    ctx.restore();
+  }
+}
+
+class SceneManager {
+  constructor(renderer, camera, particles) {
+    this.renderer = renderer;
+    this.camera = camera;
+    this.particles = particles;
+  }
+
+  renderScene(sceneIdx, localT, globalTime) {
+    const ctx = this.renderer.ctx;
+    const cam = this.camera;
+    switch (sceneIdx) {
+      case 0: this.renderScene01(ctx, cam, localT, globalTime); break;
+      case 1: this.renderScene02(ctx, cam, localT, globalTime); break;
+      case 2: this.renderScene03(ctx, cam, localT, globalTime); break;
+      case 3: this.renderScene04(ctx, cam, localT, globalTime); break;
+      case 4: this.renderScene05(ctx, cam, localT, globalTime); break;
+      case 5: this.renderScene06(ctx, cam, localT, globalTime); break;
+      case 6: this.renderScene07(ctx, cam, localT, globalTime); break;
+      case 7: this.renderScene08(ctx, cam, localT, globalTime); break;
+      case 8: this.renderScene09(ctx, cam, localT, globalTime); break;
+      case 9: this.renderScene10(ctx, cam, localT, globalTime); break;
+      case 10: this.renderScene11(ctx, cam, localT, globalTime); break;
+      case 11: this.renderScene12(ctx, cam, localT, globalTime); break;
+    }
+  }
+
+  renderScene01(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    cam.update(0, -15 * easeT, 1.0 + 0.14 * easeT, 0);
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#060A14', '#0D1526', '#162033');
+    this.renderer.drawRadialGlow(ctx, 960, 470, 680 * (0.5 + 0.5 * easeT), 'rgba(255, 184, 77, 0.42)');
+    this.renderer.drawVolumetricRays(ctx, 960, 420, 1.45, Math.PI * 0.5, 7, 0.18 * easeT, time);
+    BackgroundSystem.drawDistantMountains(ctx, 790, 160, 101, '#0C1322', 'rgba(213, 166, 83, 0.25)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.65);
+    ctx.fillStyle = '#090E1C';
+    ctx.fillRect(-200, 780, 2320, 360);
+    this.renderer.drawAtmosphericHaze(ctx, 680, 220, 'rgba(213, 166, 83, 0.14)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawWarElephant(ctx, {
+      x: MathUtils.lerp(760, 930, easeT), y: 740, scale: 1.08, facing: 1, time, walkSpeed: 0.75, riderTrac: true, riderNhi: true, windStrength: 1.25
+    });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 95, alphaScale: MathUtils.smoothstep(0, 0.25, t) });
+    this.renderer.drawVignette(ctx, 0.68);
+  }
+
+  renderScene02(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutSine(t);
+    cam.update(MathUtils.lerp(-140, 140, easeT), 10, 1.05, 0);
+    cam.applyLayerTransform(ctx, 0.25);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#080D1A', '#131B2B', '#21222E');
+    this.renderer.drawRadialGlow(ctx, 1380, 310, 420, 'rgba(213, 166, 83, 0.24)');
+    BackgroundSystem.drawDistantMountains(ctx, 620, 180, 202, '#101829', 'rgba(169, 124, 66, 0.32)');
+    BackgroundSystem.drawDriftingClouds(ctx, time, 220, 5, 'rgba(169, 124, 66, 0.22)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.65);
+    BackgroundSystem.drawRiceFields(ctx, 610, time, 0.8);
+    BackgroundSystem.drawThatchedHouse(ctx, 430, 625, 0.95);
+    BackgroundSystem.drawThatchedHouse(ctx, 1360, 615, 0.88);
+    BackgroundSystem.drawBambooCluster(ctx, 210, 635, 1.05, time, 0.85);
+    BackgroundSystem.drawBambooCluster(ctx, 1680, 640, 1.15, time, 0.85);
+    [560, 740, 960, 1180, 1440].forEach((fx, idx) => {
+      CharacterSystem.drawCrowdFigure(ctx, { x: fx, y: 775 + (idx % 2) * 24, scale: 0.95, facing: idx % 2 === 0 ? 1 : -1, time, phase: idx * 1.4, role: 'farmer' });
+    });
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.15);
+    BackgroundSystem.drawBambooCluster(ctx, 60, 1080, 1.55, time, 1.0);
+    BackgroundSystem.drawBambooCluster(ctx, 1860, 1080, 1.6, time, 1.0);
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 45, alphaScale: 0.45, crimsonMix: 0.05 });
+    this.renderer.drawVignette(ctx, 0.62);
+  }
+
+  renderScene03(ctx, cam, t, time) {
+    const liftProgress = MathUtils.smoothstep(0.38, 0.82, t);
+    const expression = t < 0.42 ? 'grief' : (t < 0.65 ? 'pensive' : 'determined');
+    const headPitch = MathUtils.lerp(0.18, -0.05, liftProgress);
+    cam.update(0, -25 * liftProgress, 1.02 + 0.12 * liftProgress, 0);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#060913', '#0D1422', '#171E2E');
+    this.renderer.drawVolumetricRays(ctx, 1480, 140, 0.65, Math.PI * 0.72, 4, 0.12 + 0.24 * liftProgress, time);
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.6);
+    ctx.strokeStyle = 'rgba(213, 166, 83, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(260, 140, 1400, 820);
+    CharacterSystem.drawDongSonMedallion(ctx, 460, 420, 130, 0.2);
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    this.renderer.drawRadialGlow(ctx, 980, 430, 340, `rgba(255, 184, 77, ${(0.12 + 0.32 * liftProgress).toFixed(3)})`);
+    CharacterSystem.drawHeroine(ctx, {
+      who: 'trac', x: 920, y: 1280, scale: 3.15, facing: 1, time, expression, pose: 'standing',
+      headPitch, windStrength: 0.45, rimLight: 0.5 + 0.5 * liftProgress, eyeGlow: liftProgress
+    });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 60, alphaScale: 0.5 + 0.4 * liftProgress, crimsonMix: 0.25 });
+    this.renderer.drawVignette(ctx, 0.74);
+  }
+
+  renderScene04(ctx, cam, t, time) {
+    const easeT = MathUtils.easeOutCubic(t);
+    cam.update(0, MathUtils.lerp(45, -25, easeT), MathUtils.lerp(0.96, 1.08, easeT), -0.01);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090E1C', '#142036', '#262335');
+    this.renderer.drawRadialGlow(ctx, 960, 420, 740, 'rgba(255, 184, 77, 0.46)');
+    this.renderer.drawVolumetricRays(ctx, 960, 380, 1.6, Math.PI * 0.5, 8, 0.22, time);
+    BackgroundSystem.drawDistantMountains(ctx, 740, 140, 404, '#10192B', 'rgba(232, 199, 126, 0.3)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.75);
+    ctx.fillStyle = '#151E30';
+    ctx.strokeStyle = PALETTE.goldBronze;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(540, 860); ctx.lineTo(620, 650); ctx.lineTo(1300, 650); ctx.lineTo(1380, 860);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    CharacterSystem.drawDongSonMedallion(ctx, 960, 755, 68, 0.85);
+    BackgroundSystem.drawWarFlag(ctx, 730, 175, 240, 135, time, 1.35);
+
+    CharacterSystem.drawHeroine(ctx, { who: 'trac', x: 925, y: 650, scale: 1.15, facing: 1, time, expression: 'determined', pose: 'oath', windStrength: 1.3, rimLight: 1.0 });
+    CharacterSystem.drawHeroine(ctx, { who: 'nhi', x: 1055, y: 655, scale: 1.08, facing: 1, time, expression: 'determined', pose: 'standing', armRightAngle: -1.9, windStrength: 1.3, rimLight: 0.95 });
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.05);
+    for (let i = 0; i < 16; i++) {
+      const cx = 180 + i * 105;
+      CharacterSystem.drawCrowdFigure(ctx, { x: cx, y: 1035 + (i % 3) * 18, scale: 1.25, facing: cx < 960 ? 1 : -1, time, phase: i * 0.7, role: 'cheering', hasSpear: i % 3 === 0 });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 90, alphaScale: 0.85, crimsonMix: 0.35 });
+    this.renderer.drawVignette(ctx, 0.58);
+  }
+
+  renderScene05(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    cam.update(0, -15 * easeT, MathUtils.lerp(1.22, 0.94, easeT), 0);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#080D1A', '#121E33', '#1E2738');
+    this.renderer.drawRadialGlow(ctx, 960, 480, 760, 'rgba(255, 184, 77, 0.34)');
+    BackgroundSystem.drawDistantMountains(ctx, 680, 170, 505, '#0F1728', 'rgba(213, 166, 83, 0.28)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.72);
+    ctx.fillStyle = '#0D1424';
+    ctx.fillRect(-300, 675, 2520, 460);
+    const converge = MathUtils.lerp(180, 0, easeT);
+    for (let i = 0; i < 10; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, { x: 220 + i * 52 - converge, y: 785 + (i % 3) * 16, scale: 0.85, facing: 1, time, phase: i * 0.9, role: 'rebel', hasFlag: i % 4 === 1, hasSpear: true });
+      CharacterSystem.drawCrowdFigure(ctx, { x: 1700 - i * 52 + converge, y: 785 + (i % 3) * 16, scale: 0.85, facing: -1, time, phase: i * 1.1, role: 'rebel', hasFlag: i % 4 === 2, hasSpear: true });
+    }
+    CharacterSystem.drawWarElephant(ctx, { x: 960, y: 735, scale: 0.95, facing: 1, time, walkSpeed: 0.85, riderTrac: true, riderNhi: true, windStrength: 1.2 });
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.1);
+    for (let i = 0; i < 8; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, { x: 140 + i * 235, y: 1055, scale: 1.35, facing: i < 4 ? 1 : -1, time, phase: i * 1.3, role: 'rebel', hasSpear: true });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 80, alphaScale: 0.75, crimsonMix: 0.3 });
+    this.renderer.drawVignette(ctx, 0.56);
+  }
+
+  renderScene06(ctx, cam, t, time) {
+    const easeT = MathUtils.easeOutCubic(t);
+    cam.update(25 * easeT, MathUtils.lerp(60, -40, easeT), MathUtils.lerp(1.12, 0.98, easeT), -0.02);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090E1C', '#162238', '#232436');
+    this.renderer.drawRadialGlow(ctx, 980, 340, 820, 'rgba(255, 184, 77, 0.55)');
+    this.renderer.drawVolumetricRays(ctx, 980, 320, 2.1, Math.PI * 0.5, 10, 0.28, time);
+    BackgroundSystem.drawDriftingClouds(ctx, time, 260, 6, 'rgba(255, 240, 194, 0.22)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.8);
+    BackgroundSystem.drawWarFlag(ctx, 790, 135, 480, 270, time, 1.55);
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawHeroine(ctx, { who: 'trac', x: 845, y: 930, scale: 1.25, facing: 1, time, expression: 'proud', pose: 'oath', windStrength: 1.45, rimLight: 1.0 });
+    CharacterSystem.drawHeroine(ctx, { who: 'nhi', x: 1030, y: 935, scale: 1.2, facing: 1, time, expression: 'proud', pose: 'standing', armRightAngle: -2.0, windStrength: 1.45, rimLight: 1.0 });
+    for (let i = 0; i < 12; i++) {
+      if (i >= 4 && i <= 7) continue;
+      CharacterSystem.drawCrowdFigure(ctx, { x: 160 + i * 145, y: 1045, scale: 1.15, facing: i < 6 ? 1 : -1, time, phase: i * 0.8, role: 'cheering', hasFlag: i === 2 || i === 9 });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 105, alphaScale: 0.9, crimsonMix: 0.4 });
+    this.renderer.drawVignette(ctx, 0.52);
+  }
+
+  renderScene07(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    cam.update(MathUtils.lerp(-110, 0, easeT), MathUtils.lerp(-90, 0, easeT), MathUtils.lerp(1.38, 0.98, easeT), 0);
+    cam.applyLayerTransform(ctx, 1.0);
+    BackgroundSystem.drawGiaoChiMap(ctx, t, time);
+    cam.restoreLayerTransform(ctx);
+    this.particles.render(ctx, time, { count: 65, alphaScale: 0.65, crimsonMix: 0.25 });
+    this.renderer.drawVignette(ctx, 0.62);
+  }
+
+  renderScene08(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    const zoom = t < 0.65 ? MathUtils.lerp(0.95, 1.14, t / 0.65) : MathUtils.lerp(1.14, 1.02, (t - 0.65) / 0.35);
+    cam.update(0, -20 * easeT, zoom, 0);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090F1E', '#152238', '#242536');
+    this.renderer.drawRadialGlow(ctx, 960, 340, 720, 'rgba(255, 184, 77, 0.45)');
+    this.renderer.drawVolumetricRays(ctx, 960, 290, 1.5, Math.PI * 0.5, 7, 0.2, time);
+    BackgroundSystem.drawDistantMountains(ctx, 730, 130, 808, '#10192B', 'rgba(213, 166, 83, 0.25)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.75);
+    ctx.fillStyle = '#0D1524';
+    ctx.fillRect(-200, 720, 2320, 420);
+    BackgroundSystem.drawLuyLauCitadel(ctx, 960, 730, 1.05, MathUtils.smoothstep(0.15, 0.85, t), time);
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    for (let i = 0; i < 14; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, { x: 240 + i * 110, y: 940 + (i % 2) * 20, scale: 0.95, facing: i < 7 ? 1 : -1, time, phase: i * 0.6, role: 'cheering', hasSpear: i % 2 === 0, hasFlag: i === 3 || i === 10 });
+    }
+    this.renderer.drawAtmosphericHaze(ctx, 690, 180, 'rgba(232, 199, 126, 0.16)');
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 95, alphaScale: 0.85, crimsonMix: 0.35 });
+    this.renderer.drawVignette(ctx, 0.56);
+  }
+
+  renderScene09(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutSine(t);
+    cam.update(0, -18 * easeT, MathUtils.lerp(0.96, 1.14, easeT), 0);
+
+    cam.applyLayerTransform(ctx, 0.45);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#090E1C', '#141E33', '#1E2434');
+    this.renderer.drawRadialGlow(ctx, 960, 480, 620, 'rgba(255, 184, 77, 0.48)');
+    this.renderer.drawVolumetricRays(ctx, 960, 210, 1.1, Math.PI * 0.5, 6, 0.24, time);
+    BackgroundSystem.drawMeLinhPalace(ctx, time);
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.9);
+    [430, 560, 1360, 1490].forEach((fx, idx) => {
+      CharacterSystem.drawCrowdFigure(ctx, { x: fx, y: 890, scale: 1.05, facing: fx < 960 ? 1 : -1, time, phase: idx * 1.2, role: 'rebel', hasSpear: true });
+    });
+    CharacterSystem.drawHeroine(ctx, { who: 'trac', x: 960, y: 775, scale: 1.12, facing: 1, time, expression: 'proud', pose: 'enthroned', windStrength: 0.45, rimLight: 1.0 });
+    CharacterSystem.drawHeroine(ctx, { who: 'nhi', x: 1125, y: 808, scale: 1.06, facing: -1, time, expression: 'proud', pose: 'standing', windStrength: 0.5, rimLight: 0.95 });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 85, alphaScale: 0.85, crimsonMix: 0.2 });
+    this.renderer.drawVignette(ctx, 0.58);
+  }
+
+  renderScene10(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutSine(t);
+    cam.update(MathUtils.lerp(-180, 180, easeT), 0, 1.04, 0);
+
+    cam.applyLayerTransform(ctx, 0.25);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#050811', '#0B1322', '#151E30');
+    this.renderer.drawRadialGlow(ctx, 380, 360, 520, 'rgba(120, 145, 185, 0.16)');
+    BackgroundSystem.drawDistantMountains(ctx, 640, 190, 1010, '#0A101D', 'rgba(140, 110, 68, 0.25)');
+    BackgroundSystem.drawDriftingClouds(ctx, time * 1.4, 210, 7, 'rgba(130, 150, 185, 0.18)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.65);
+    ctx.fillStyle = '#090E1A';
+    ctx.fillRect(-300, 635, 2520, 500);
+    for (let i = 0; i < 34; i++) {
+      const sx = -120 + i * 64 + Math.sin(time * 2 + i) * 3;
+      const sy = 645 + (i % 3) * 14;
+      ctx.strokeStyle = 'rgba(169, 124, 66, 0.45)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy); ctx.lineTo(sx + 6, sy - 68);
+      ctx.stroke();
+      if (i % 5 === 0) {
+        ctx.fillStyle = '#1D293E';
+        ctx.strokeStyle = PALETTE.goldDark;
+        ctx.fillRect(sx + 6, sy - 68, 28, 18);
+        ctx.strokeRect(sx + 6, sy - 68, 28, 18);
+      }
+    }
+    for (let i = 0; i < 18; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, { x: -80 + i * 115 + (time * 18) % 115, y: 800 + (i % 2) * 22, scale: 0.92, facing: 1, time, phase: i * 0.65, role: 'han_soldier', hasSpear: true, hasFlag: i % 6 === 2 });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.1);
+    this.renderer.drawAtmosphericHaze(ctx, 640, 240, 'rgba(12, 20, 36, 0.55)');
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 55, windX: 1.8, riseY: 0.3, alphaScale: 0.45, crimsonMix: 0.05 });
+    this.renderer.drawVignette(ctx, 0.72);
+  }
+
+  renderScene11(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    cam.update(0, -18 * easeT, MathUtils.lerp(1.18, 0.94, easeT), 0);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#070C18', '#121E33', '#1E2536');
+    this.renderer.drawRadialGlow(ctx, 960, 340, 760, 'rgba(255, 184, 77, 0.46)');
+    this.renderer.drawVolumetricRays(ctx, 960, 260, 1.5, Math.PI * 0.5, 8, 0.24, time);
+    BackgroundSystem.drawDriftingClouds(ctx, time * 1.3, 210, 7, 'rgba(232, 199, 126, 0.24)');
+    BackgroundSystem.drawDistantMountains(ctx, 730, 165, 1111, '#0E1626', 'rgba(213, 166, 83, 0.28)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.75);
+    ctx.fillStyle = '#0B1220';
+    ctx.fillRect(-300, 720, 2520, 420);
+    for (let i = 0; i < 16; i++) {
+      CharacterSystem.drawCrowdFigure(ctx, { x: 160 + i * 105, y: 785 + (i % 3) * 18, scale: 0.88, facing: 1, time, phase: i * 0.75, role: 'rebel', hasSpear: true, hasFlag: i === 2 || i === 13 });
+    }
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawWarElephant(ctx, { x: 945, y: 755, scale: 1.06, facing: 1, time, walkSpeed: 0.65, riderTrac: true, riderNhi: true, windStrength: 1.55 });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 95, windX: 1.5, alphaScale: 0.85, crimsonMix: 0.4 });
+    this.renderer.drawVignette(ctx, 0.6);
+  }
+
+  renderScene12(ctx, cam, t, time) {
+    const easeT = MathUtils.easeInOutCubic(t);
+    cam.update(0, -24 * easeT, MathUtils.lerp(1.12, 0.94, easeT), 0);
+
+    cam.applyLayerTransform(ctx, 0.3);
+    BackgroundSystem.drawSkyBackdrop(ctx, '#080D1A', '#131E34', '#222436');
+    this.renderer.drawRadialGlow(ctx, 960, 430, 860, 'rgba(255, 184, 77, 0.52)');
+    this.renderer.drawVolumetricRays(ctx, 960, 390, 2.0, Math.PI * 0.5, 9, 0.26, time);
+    BackgroundSystem.drawDistantMountains(ctx, 735, 145, 1212, '#0F182A', 'rgba(232, 199, 126, 0.32)');
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 0.72);
+    ctx.fillStyle = '#0B1220';
+    ctx.fillRect(-300, 725, 2520, 420);
+    BackgroundSystem.drawMemorialTemple(ctx, 960, 735, 1.05, MathUtils.smoothstep(0.05, 0.65, t), time);
+    cam.restoreLayerTransform(ctx);
+
+    cam.applyLayerTransform(ctx, 1.0);
+    CharacterSystem.drawHeroine(ctx, { who: 'trac', x: 875, y: 935, scale: 1.18, facing: 1, time, expression: 'proud', pose: 'standing', windStrength: 0.9, rimLight: 1.0 });
+    CharacterSystem.drawHeroine(ctx, { who: 'nhi', x: 1045, y: 940, scale: 1.13, facing: -1, time, expression: 'proud', pose: 'standing', windStrength: 0.9, rimLight: 1.0 });
+    cam.restoreLayerTransform(ctx);
+
+    this.particles.render(ctx, time, { count: 110, alphaScale: 0.95, crimsonMix: 0.25 });
+    this.renderer.drawVignette(ctx, 0.54);
+  }
+}
+
+class TransitionManager {
+  static renderTransition(ctx, scene, localTimeInScene, sceneDuration, particles, globalTime) {
+    const transDur = 1.15;
+    const inRatio = MathUtils.clamp(localTimeInScene / transDur, 0, 1);
+    const outRatio = MathUtils.clamp((sceneDuration - localTimeInScene) / transDur, 0, 1);
+
+    if (inRatio < 1) {
+      const inv = 1 - MathUtils.easeOutCubic(inRatio);
+      switch (scene.transitionIn) {
+        case 'fadeIn':
+          ctx.fillStyle = `rgba(8, 13, 26, ${inv.toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+        case 'goldenFlash':
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.fillStyle = `rgba(255, 224, 150, ${(inv * 0.65).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          ctx.restore();
+          break;
+        case 'radialLight':
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const grad = ctx.createRadialGradient(960, 540, 0, 960, 540, 1200 * (1 - inv * 0.5));
+          grad.addColorStop(0, `rgba(255, 184, 77, ${(inv * 0.55).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(8, 13, 26, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, 1920, 1080);
+          ctx.restore();
+          break;
+        case 'particleTransition':
+          particles.render(ctx, globalTime * 1.6, { count: 110, windX: 3.5, alphaScale: inv });
+          ctx.fillStyle = `rgba(8, 13, 26, ${(inv * 0.5).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+        case 'glowStrokeReveal':
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 184, 77, ${(inv * 0.75).toFixed(3)})`;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(960, 540, (1 - inv) * 980, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = `rgba(8, 13, 26, ${(inv * 0.65).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+        default:
+          ctx.fillStyle = `rgba(8, 13, 26, ${(inv * 0.85).toFixed(3)})`;
+          ctx.fillRect(0, 0, 1920, 1080);
+          break;
+      }
+    }
+
+    if (outRatio < 1) {
+      const outInv = 1 - MathUtils.easeInOutSine(outRatio);
+      const isFinale = scene.id === 12;
+      ctx.fillStyle = `rgba(8, 13, 26, ${(outInv * (isFinale ? 0.95 : 0.75)).toFixed(3)})`;
+      ctx.fillRect(0, 0, 1920, 1080);
+    }
+  }
+}
+
+class AudioManager {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.musicTimer = null;
+    this.lastTriggeredSceneId = -1;
+    this.stepAccumulator = 0;
+  }
+
+  init() {
+    if (this.ctx) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    this.ctx = new AudioCtx();
+    this.masterGain = this.ctx.createGain();
+    this.masterGain.gain.value = 0.5;
+    this.masterGain.connect(this.ctx.destination);
+  }
+
+  start() {
+    this.init();
+    if (this.ctx && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.musicTimer) return;
+    const scale = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66, 349.23, 392.00];
+    let step = 0;
+    this.musicTimer = setInterval(() => {
+      if (!this.ctx) return;
+      this.playPentatonicNote(scale[step % scale.length], 2.2, 0.11);
+      if (step % 4 === 0) this.playDrumImpact(58, 1.6, 0.16);
+      step++;
+    }, 1150);
+  }
+
+  playDrumImpact(pitch = 72, duration = 1.4, volume = 0.42) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(pitch * 1.45, now);
+    osc.frequency.exponentialRampToValueAtTime(pitch * 0.48, now + duration * 0.85);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + duration);
+  }
+
+  playPentatonicNote(freq, duration = 1.8, vol = 0.14) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc2.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + duration);
+    osc2.stop(now + duration);
+  }
+
+  update(scene, dt) {
+    if (scene.id !== this.lastTriggeredSceneId) {
+      this.lastTriggeredSceneId = scene.id;
+      if (scene.sfx.includes('drum') || scene.sfx === 'finale') {
+        this.playDrumImpact(scene.id === 9 ? 84 : 68, 1.8, 0.42);
+      }
+    }
+    if (scene.id === 1 || scene.id === 5 || scene.id === 10 || scene.id === 11) {
+      this.stepAccumulator += dt;
+      const interval = scene.id === 10 ? 0.65 : 1.15;
+      if (this.stepAccumulator >= interval) {
+        this.stepAccumulator = 0;
+        this.playDrumImpact(48, 0.45, 0.12);
+      }
+    }
+  }
+}
+
+class OverlayController {
+  constructor() {
+    this.subEl = document.getElementById('bottom-subtitle');
+    this.titleIntroEl = document.getElementById('title-card-intro');
+    this.titleOutroEl = document.getElementById('title-card-outro');
+    this.lastLineText = '';
+  }
+
+  update(scene, localT) {
+    const showIntroTitle = scene.id === 1 && localT >= 2.2 && localT <= 7.8;
+    const showOutroTitle = scene.id === 12 && localT >= 2.4 && localT <= 8.5;
+    this.titleIntroEl.classList.toggle('active', showIntroTitle);
+    this.titleOutroEl.classList.toggle('active', showOutroTitle);
+
+    const lines = scene.lines;
+    const activeWindow = Math.max(0.1, scene.duration - 0.8);
+    const progress = MathUtils.clamp((localT - 0.4) / activeWindow, 0, 0.9999);
+    const lineIdx = Math.min(lines.length - 1, Math.floor(progress * lines.length));
+    const activeLine = lines[lineIdx] || '';
+
+    const inSubWindow = localT >= 0.35 && localT <= scene.duration - 0.35;
+    if (inSubWindow && activeLine) {
+      if (this.lastLineText !== activeLine) {
+        this.lastLineText = activeLine;
+        this.subEl.textContent = activeLine;
+      }
+      this.subEl.classList.add('visible');
+    } else {
+      this.subEl.classList.remove('visible');
+    }
+  }
+}
+
+class HaiBaTrungCleanFilm {
+  constructor() {
+    this.canvas = document.getElementById('film-canvas');
+    this.renderer = new Renderer(this.canvas);
+    this.camera = new Camera();
+    this.particles = new ParticleSystem();
+    this.sceneManager = new SceneManager(this.renderer, this.camera, this.particles);
+    this.audio = new AudioManager();
+    this.overlay = new OverlayController();
+
+    this.currentTime = 0;
+    this.lastTimestamp = null;
+
+    window.addEventListener('pointerdown', () => this.audio.start(), { once: true });
+    this.renderFrame(0);
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+
+  getActiveScene() {
+    for (let i = SCENES_DATA.length - 1; i >= 0; i--) {
+      if (this.currentTime >= SCENES_DATA[i].start) {
+        const s = SCENES_DATA[i];
+        const localTime = MathUtils.clamp(this.currentTime - s.start, 0, s.duration);
+        return { scene: s, index: i, localTime, normalizedT: localTime / s.duration };
+      }
+    }
+    return { scene: SCENES_DATA[0], index: 0, localTime: 0, normalizedT: 0 };
+  }
+
+  renderFrame(dt) {
+    const { scene, index, localTime, normalizedT } = this.getActiveScene();
+    this.renderer.beginFrame();
+    this.sceneManager.renderScene(index, normalizedT, this.currentTime);
+    TransitionManager.renderTransition(this.renderer.ctx, scene, localTime, scene.duration, this.particles, this.currentTime);
+    this.renderer.endFrame();
+
+    this.overlay.update(scene, localTime);
+    this.audio.update(scene, dt);
+  }
+
+  loop(timestamp) {
+    if (this.lastTimestamp === null) this.lastTimestamp = timestamp;
+    const dt = Math.min((timestamp - this.lastTimestamp) / 1000, 0.1);
+    this.lastTimestamp = timestamp;
+
+    this.currentTime += dt;
+    if (this.currentTime > TOTAL_DURATION) {
+      this.currentTime = 0;
+    }
+
+    this.renderFrame(dt);
+    requestAnimationFrame((ts) => this.loop(ts));
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.haiBaTrungCleanFilm = new HaiBaTrungCleanFilm();
+});
+</script>
+</body>
+</html>
