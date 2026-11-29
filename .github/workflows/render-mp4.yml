@@ -1,4 +1,4 @@
-name: Render HyperFrames MP4
+name: Render Hai Ba Trung MP4
 
 on:
   workflow_dispatch:
@@ -15,19 +15,58 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install FFmpeg and Playwright Chromium
+      - name: Install FFmpeg and Playwright
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          npx --yes playwright install chromium --with-deps
-
-      - name: Check HyperFrames environment
-        run: npx --yes hyperframes doctor || true
-
-      - name: Validate project
-        run: npx --yes hyperframes validate .
+          npm init -y
+          npm install playwright
+          npx playwright install chromium --with-deps
 
       - name: Render MP4 video
-        run: npx --yes hyperframes render --output output.mp4 --quality draft --workers 1
+        run: |
+          cat << 'EOF' > render.mjs
+          import fs from "node:fs";
+          import path from "node:path";
+          import { execFileSync } from "node:child_process";
+          import { chromium } from "playwright";
+
+          const FPS = 15;
+          const DURATION = 10;
+          const TOTAL_FRAMES = FPS * DURATION;
+          const framesDir = path.resolve("frames");
+          fs.mkdirSync(framesDir, { recursive: true });
+
+          const browser = await chromium.launch({
+            headless: true,
+            args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
+          });
+          const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+          const htmlPath = "file://" + path.resolve("index.html");
+          await page.goto(htmlPath, { waitUntil: "domcontentloaded", timeout: 60000 });
+          await page.waitForFunction(() => Boolean(window.__timelines && window.__timelines.hai_ba_trung), { timeout: 60000 });
+
+          for (let frame = 0; frame < TOTAL_FRAMES; frame++) {
+            const t = frame / FPS;
+            await page.evaluate((sec) => {
+              window.__timelines.hai_ba_trung.seek(sec, false);
+            }, t);
+            await page.screenshot({
+              path: path.join(framesDir, `frame_${String(frame).padStart(5, "0")}.png`)
+            });
+          }
+
+          await browser.close();
+
+          execFileSync("ffmpeg", [
+            "-y",
+            "-framerate", String(FPS),
+            "-i", path.join(framesDir, "frame_%05d.png"),
+            "-c:v", "libx264",
+            "-pix_fmt", "yuv420p",
+            "output.mp4"
+          ], { stdio: "inherit" });
+          EOF
+          node render.mjs
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
