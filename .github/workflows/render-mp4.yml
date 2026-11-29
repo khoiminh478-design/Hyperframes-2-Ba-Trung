@@ -20,11 +20,14 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
           npx --yes playwright install chromium --with-deps
 
-      - name: Check environment, validate and render MP4
-        run: |
-          npx --yes hyperframes doctor || true
-          npx --yes hyperframes validate .
-          npx --yes hyperframes render . --output output.mp4 --quality draft --workers 1
+      - name: Check HyperFrames environment
+        run: npx --yes hyperframes doctor || true
+
+      - name: Validate project
+        run: npx --yes hyperframes validate .
+
+      - name: Render MP4 video
+        run: npx --yes hyperframes render --output output.mp4 --quality draft --workers 1
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
