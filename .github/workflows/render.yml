@@ -1,0 +1,23 @@
+name: Render MP4
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-mp4:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Create MP4 video
+        run: ffmpeg -f lavfi -i color=c=#111827:s=1920x1080:d=5 -c:v libx264 -pix_fmt yuv420p output.mp4
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hai-ba-trung-video
+          path: output.mp4
