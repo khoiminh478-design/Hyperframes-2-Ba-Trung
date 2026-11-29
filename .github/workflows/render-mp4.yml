@@ -1,37 +1,4 @@
-name: Render HyperFrames MP4
-
-on:
-  workflow_dispatch:
-
-jobs:
-  render:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-
-      - name: Install FFmpeg and Playwright Chromium
-        run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          npx --yes playwright install chromium --with-deps
-
-      - name: Check HyperFrames environment
-        run: npx --yes hyperframes doctor || true
-
-      - name: Validate project
-        run: npx --yes hyperframes validate .
-
-      - name: Render MP4 video
-        run: npx --yes hyperframes render --output output.mp4 --quality draft --workers 1
-
-      - name: Upload MP4 artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: hai-ba-trung-mp4
-          path: output.mp4
-          if-no-files-found: error
+- name: Render MP4 with Playwright and FFmpeg
+  run: |
+    npm init -y && npm install playwright
+    node render.mjs
