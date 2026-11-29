@@ -24,11 +24,11 @@ jobs:
 
       - name: Render MP4 video
         run: |
-          cat << 'EOF' > render.mjs
-          import fs from "node:fs";
-          import path from "node:path";
-          import { execFileSync } from "node:child_process";
-          import { chromium } from "playwright";
+          cat << 'EOF' > render.cjs
+          const fs = require("node:fs");
+          const path = require("node:path");
+          const { execFileSync } = require("node:child_process");
+          const { chromium } = require("playwright");
 
           const FPS = 15;
           const DURATION = 10;
@@ -36,37 +36,42 @@ jobs:
           const framesDir = path.resolve("frames");
           fs.mkdirSync(framesDir, { recursive: true });
 
-          const browser = await chromium.launch({
-            headless: true,
-            args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
-          });
-          const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
-          const htmlPath = "file://" + path.resolve("index.html");
-          await page.goto(htmlPath, { waitUntil: "domcontentloaded", timeout: 60000 });
-          await page.waitForFunction(() => Boolean(window.__timelines && window.__timelines.hai_ba_trung), { timeout: 60000 });
-
-          for (let frame = 0; frame < TOTAL_FRAMES; frame++) {
-            const t = frame / FPS;
-            await page.evaluate((sec) => {
-              window.__timelines.hai_ba_trung.seek(sec, false);
-            }, t);
-            await page.screenshot({
-              path: path.join(framesDir, `frame_${String(frame).padStart(5, "0")}.png`)
+          (async () => {
+            const browser = await chromium.launch({
+              headless: true,
+              args: ["--no-sandbox", "--disable-setuid-sandbox", "--disable-dev-shm-usage"]
             });
-          }
+            const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+            const htmlPath = "file://" + path.resolve("index.html");
+            await page.goto(htmlPath, { waitUntil: "domcontentloaded", timeout: 60000 });
+            await page.waitForFunction(() => Boolean(window.__timelines && window.__timelines.hai_ba_trung), { timeout: 60000 });
 
-          await browser.close();
+            for (let frame = 0; frame < TOTAL_FRAMES; frame++) {
+              const t = frame / FPS;
+              await page.evaluate((sec) => {
+                window.__timelines.hai_ba_trung.seek(sec, false);
+              }, t);
+              await page.screenshot({
+                path: path.join(framesDir, `frame_${String(frame).padStart(5, "0")}.png`)
+              });
+            }
 
-          execFileSync("ffmpeg", [
-            "-y",
-            "-framerate", String(FPS),
-            "-i", path.join(framesDir, "frame_%05d.png"),
-            "-c:v", "libx264",
-            "-pix_fmt", "yuv420p",
-            "output.mp4"
-          ], { stdio: "inherit" });
+            await browser.close();
+
+            execFileSync("ffmpeg", [
+              "-y",
+              "-framerate", String(FPS),
+              "-i", path.join(framesDir, "frame_%05d.png"),
+              "-c:v", "libx264",
+              "-pix_fmt", "yuv420p",
+              "output.mp4"
+            ], { stdio: "inherit" });
+          })().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
           EOF
-          node render.mjs
+          node render.cjs
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
