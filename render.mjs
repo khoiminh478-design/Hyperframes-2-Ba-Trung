@@ -9,7 +9,10 @@ const TOTAL_FRAMES = FPS * DURATION;
 const framesDir = path.resolve("frames");
 fs.mkdirSync(framesDir, { recursive: true });
 
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--no-sandbox", "--disable-setuid-sandbox"]
+});
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const fileUrl = "file://" + path.resolve("index.html");
 await page.goto(fileUrl, { waitUntil: "domcontentloaded" });
