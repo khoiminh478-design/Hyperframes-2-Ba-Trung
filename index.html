@@ -1,52 +1,311 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { background: #000; overflow: hidden; font-family: system-ui, sans-serif; }
-    #root { position: relative; width: 1920px; height: 1080px; overflow: hidden; }
-    canvas { display: block; width: 1920px; height: 1080px; }
-  </style>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<meta charset="UTF-8">
+<title>HAI BÀ TRƯNG – NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,600;0,700;1,600&display=swap');
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    width: 1920px;
+    height: 1080px;
+    background-color: #080D1A;
+    color: #FFF0C2;
+    font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+  }
+
+  #root {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: #080D1A;
+  }
+
+  canvas#film-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    display: block;
+  }
+
+  #center-title-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    text-align: center;
+    padding: 0 8%;
+  }
+
+  .cinematic-title-box {
+    position: absolute;
+    opacity: 0;
+    transform: scale(0.96) translateY(8px);
+  }
+
+  .title-ornament {
+    width: 320px;
+    height: 20px;
+    margin: 0 auto 10px;
+    display: block;
+  }
+
+  .main-film-title {
+    font-family: 'Noto Serif', 'Times New Roman', Georgia, serif;
+    font-size: 76px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    color: #FFF0C2;
+    text-shadow:
+      0 0 18px rgba(255, 184, 77, 0.75),
+      0 0 42px rgba(213, 166, 83, 0.45),
+      0 4px 14px rgba(8, 13, 26, 0.95);
+    line-height: 1.15;
+  }
+
+  .sub-film-title {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: 0.26em;
+    color: #FFB84D;
+    margin-top: 10px;
+    text-transform: uppercase;
+    text-shadow: 0 2px 14px rgba(8, 13, 26, 0.95), 0 0 20px rgba(231, 70, 61, 0.4);
+  }
+
+  #keyword-callout {
+    position: absolute;
+    top: 13%;
+    right: 5%;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #FFB84D;
+    padding: 8px 20px;
+    border-top: 1px solid rgba(255, 184, 77, 0.55);
+    border-bottom: 1px solid rgba(255, 184, 77, 0.55);
+    background: linear-gradient(90deg, rgba(8,13,26,0) 0%, rgba(16,26,42,0.78) 50%, rgba(8,13,26,0) 100%);
+    text-shadow: 0 0 16px rgba(255, 184, 77, 0.65);
+    opacity: 0;
+  }
+
+  #subtitle-container {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 44px;
+    padding: 0 9%;
+    text-align: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  #subtitle-text {
+    display: inline-block;
+    background: rgba(8, 13, 26, 0.78);
+    border: 1px solid rgba(213, 166, 83, 0.28);
+    border-radius: 8px;
+    padding: 12px 26px;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: 24px;
+    line-height: 1.48;
+    color: #FFF0C2;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    max-width: 1180px;
+  }
+
+  .sub-word.active {
+    color: #FFB84D;
+    font-weight: 700;
+    text-shadow: 0 0 12px rgba(255, 184, 77, 0.6);
+  }
+
+  .sub-word.spoken {
+    color: #FFF0C2;
+  }
+
+  .sub-word.upcoming {
+    color: rgba(232, 199, 126, 0.75);
+  }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 </head>
 <body>
-  <div id="root" data-composition-id="hai_ba_trung" data-width="1920" data-height="1080" data-start="0" data-duration="108">
-    <canvas id="stage" width="1920" height="1080" data-start="0" data-duration="108" data-track-index="1"></canvas>
+<div id="root" data-composition-id="hai_ba_trung" data-width="1920" data-height="1080" data-start="0" data-duration="108">
+  <canvas id="film-canvas" width="1920" height="1080" data-start="0" data-duration="108" data-track-index="1"></canvas>
+
+  <div id="center-title-overlay" data-start="0" data-duration="108" data-track-index="2">
+    <div id="title-card-intro" class="cinematic-title-box">
+      <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
+        <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
+        <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.2)"/>
+        <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
+        <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
+      </svg>
+      <div class="main-film-title">HAI BÀ TRƯNG</div>
+      <div class="sub-film-title">NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</div>
+    </div>
+
+    <div id="title-card-outro" class="cinematic-title-box">
+      <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
+        <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
+        <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.25)"/>
+        <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
+        <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
+      </svg>
+      <div class="main-film-title">HAI BÀ TRƯNG</div>
+      <div class="sub-film-title">KHÍ PHÁCH NGƯỜI VIỆT</div>
+    </div>
   </div>
 
-  <script>
-    const canvas = document.getElementById("stage");
-    const ctx = canvas.getContext("2d");
+  <div id="keyword-callout" data-start="0" data-duration="108" data-track-index="3">HƠN HAI NGHÌN NĂM TRƯỚC</div>
 
-    function drawSceneAtTime(t) {
-      ctx.clearRect(0, 0, 1920, 1080);
-      // Dán code vẽ cảnh, tiêu đề giữa khung hình và phụ đề 1 dòng sát đáy theo thời gian t vào đây
-    }
+  <div id="subtitle-container" data-start="0" data-duration="108" data-track-index="4">
+    <div id="subtitle-text"></div>
+  </div>
+</div>
 
-    const playhead = { t: 0 };
-    const tl = gsap.timeline({ paused: true });
-    tl.to(playhead, {
-      t: 108,
-      duration: 108,
-      ease: "none",
-      onUpdate: () => drawSceneAtTime(playhead.t)
-    });
+<script>
+const PALETTE = {
+  bgDark: '#080D1A',
+  bgDeep: '#101A2A',
+  bgShadow: '#1D2432',
+  goldBronze: '#D5A653',
+  goldWarm: '#E8C77E',
+  goldDark: '#A97C42',
+  hlOrange: '#FFB84D',
+  hlCrimson: '#E7463D',
+  hlWhite: '#FFF0C2'
+};
 
-    drawSceneAtTime(0);
-    window.__timelines = { hai_ba_trung: tl };
-  </script>
-</body>
-</html>is.canvas.height !== targetH) {
-      this.canvas.width = targetW;
-      this.canvas.height = targetH;
-    }
+const MathUtils = {
+  clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
+  lerp: (a, b, t) => a + (b - a) * t,
+  smoothstep: (edge0, edge1, x) => {
+    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  },
+  easeInOutCubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
+  easeOutCubic: t => 1 - Math.pow(1 - t, 3),
+  easeInOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
+  seededRandom: (seed) => {
+    let a = seed >>> 0;
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+};
+
+const SCENES_DATA = [
+  {
+    id: 1, start: 0, duration: 9,
+    keyword: "HƠN HAI NGHÌN NĂM TRƯỚC", keywordRange: [2.2, 6.5],
+    narration: "Hơn hai nghìn năm trước, giữa thời kỳ đất nước chìm trong ách đô hộ, hai người phụ nữ đã đứng lên, khởi xướng một cuộc khởi nghĩa làm rung chuyển cả một vùng đất.",
+    transitionIn: "fadeIn"
+  },
+  {
+    id: 2, start: 9, duration: 9,
+    keyword: "ÁCH CAI TRỊ HÀ KHẮC", keywordRange: [11.5, 16.0],
+    narration: "Người dân phải sống dưới sự cai trị hà khắc, chịu nhiều áp bức và bóc lột. Nỗi bất bình âm ỉ ngày càng lan rộng trong lòng dân chúng.",
+    transitionIn: "crossDissolve"
+  },
+  {
+    id: 3, start: 18, duration: 9,
+    keyword: "Ý CHÍ QUYẾT TÂM ĐỨNG LÊN", keywordRange: [22.0, 26.2],
+    narration: "Biến cố xảy ra khi Thi Sách, chồng của Trưng Trắc, bị Thái thú Tô Định sát hại. Nỗi đau riêng hòa cùng nỗi căm phẫn trước ách cai trị, trở thành động lực thúc đẩy quyết tâm đứng lên.",
+    transitionIn: "radialLight"
+  },
+  {
+    id: 4, start: 27, duration: 9,
+    keyword: "LỜI THỀ HÁT MÔN", keywordRange: [29.2, 34.5],
+    narration: "Tại Hát Môn, Trưng Trắc cùng em gái Trưng Nhị dựng cờ khởi nghĩa. Lời thề cứu nước vang lên, tập hợp những người chung chí hướng.",
+    transitionIn: "goldenFlash"
+  },
+  {
+    id: 5, start: 36, duration: 9,
+    keyword: "MUÔN DÂN ĐỒNG LÒNG", keywordRange: [38.5, 43.5],
+    narration: "Tiếng gọi của Hai Bà nhanh chóng lan rộng. Từ nhiều vùng đất, đông đảo nhân dân và các thủ lĩnh địa phương cùng hướng về ngọn cờ khởi nghĩa.",
+    transitionIn: "parallaxSlide"
+  },
+  {
+    id: 6, start: 45, duration: 9,
+    keyword: "MÙA XUÂN NĂM 40", keywordRange: [46.5, 52.5],
+    narration: "Đầu năm 40, cuộc khởi nghĩa chính thức bùng nổ. Ngọn cờ đỏ tung bay, biểu tượng cho khát vọng giành lại quyền tự chủ.",
+    transitionIn: "goldenFlash"
+  },
+  {
+    id: 7, start: 54, duration: 9,
+    keyword: "TOÀN CÕI GIAO CHỈ", keywordRange: [56.5, 61.5],
+    narration: "Khởi nghĩa lan rộng khắp nơi. Nhiều thành trì hưởng ứng, bộ máy cai trị của nhà Đông Hán tại Giao Chỉ nhanh chóng bị lung lay.",
+    transitionIn: "mapReveal"
+  },
+  {
+    id: 8, start: 63, duration: 9,
+    keyword: "THÀNH LUY LÂU GIẢI PHÓNG", keywordRange: [65.5, 70.8],
+    narration: "Luy Lâu, trung tâm cai trị của nhà Đông Hán tại Giao Chỉ, bị nghĩa quân chiếm giữ. Chính quyền đô hộ tại đây bị đánh đổ.",
+    transitionIn: "zoomTransition"
+  },
+  {
+    id: 9, start: 72, duration: 9,
+    keyword: "TRƯNG NỮ VƯƠNG – KINH ĐÔ MÊ LINH", keywordRange: [75.0, 80.2],
+    narration: "Thắng lợi của cuộc khởi nghĩa mở ra một giai đoạn tự chủ. Trưng Trắc lên ngôi, xưng Trưng Nữ Vương và đóng đô tại Mê Linh.",
+    transitionIn: "radialLight"
+  },
+  {
+    id: 10, start: 81, duration: 9,
+    keyword: "NĂM 42 – THỬ THÁCH LỊCH SỬ", keywordRange: [83.5, 88.8],
+    narration: "Nhưng nền tự chủ non trẻ phải đối mặt với thử thách mới. Năm 42, nhà Đông Hán sai tướng Mã Viện đem quân sang đàn áp cuộc khởi nghĩa.",
+    transitionIn: "crossDissolve"
+  },
+  {
+    id: 11, start: 90, duration: 9,
+    keyword: "BẤT KHUẤT – KIÊN CƯỜNG", keywordRange: [93.0, 98.0],
+    narration: "Trước sức ép của đạo quân đông đảo, Hai Bà Trưng cùng nghĩa quân kiên cường chống trả. Dù cuộc kháng chiến cuối cùng không giành được thắng lợi, ý chí độc lập của dân tộc vẫn không bị khuất phục.",
+    transitionIn: "particleTransition"
+  },
+  {
+    id: 12, start: 99, duration: 9,
+    keyword: "BIỂU TƯỢNG ĐỘC LẬP DÂN TỘC", keywordRange: [100.5, 104.0],
+    narration: "Cuộc khởi nghĩa năm 40 đã để lại dấu ấn sâu đậm trong lịch sử dân tộc. Hơn hai nghìn năm trôi qua, tên tuổi Hai Bà Trưng vẫn là biểu tượng của lòng yêu nước, ý chí tự chủ và tinh thần quật cường của người Việt Nam.",
+    transitionIn: "glowStrokeReveal"
+  }
+];
+
+const TOTAL_DURATION = 108;
+
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.virtualWidth = 1920;
+    this.virtualHeight = 1080;
   }
 
   beginFrame() {
     const ctx = this.ctx;
     ctx.save();
-    ctx.scale(this.canvas.width / this.virtualWidth, this.canvas.height / this.virtualHeight);
     ctx.fillStyle = PALETTE.bgDark;
     ctx.fillRect(0, 0, this.virtualWidth, this.virtualHeight);
   }
@@ -186,11 +445,12 @@ class ParticleSystem {
       const py = ((p.y + time * p.speedY * riseY * p.layer + Math.sin(time * p.freq + p.phase) * 18) % 1160 + 1160) % 1160 - 40;
       const twinkle = 0.45 + 0.55 * Math.sin(time * p.freq * 2.2 + p.phase);
       const alpha = twinkle * alphaScale * (p.layer > 1 ? 0.85 : 0.6);
+
       if (alpha <= 0.02) continue;
 
       const isRed = p.isEmber && (i % 10 < crimsonMix * 10);
       const coreColor = isRed ? `rgba(231, 70, 61, ${alpha.toFixed(3)})` : `rgba(255, 240, 194, ${alpha.toFixed(3)})`;
-      const haloColor = isRed ? `rgba(255, 184, 77, ${(alpha * 0.35).toFixed(3)})` : `rgba(255, 184, 77, ${(alpha * 0.32).toFixed(3)})`;
+      const haloColor = `rgba(255, 184, 77, ${(alpha * 0.32).toFixed(3)})`;
 
       ctx.fillStyle = haloColor;
       ctx.beginPath();
@@ -202,6 +462,7 @@ class ParticleSystem {
       ctx.arc(px, py, p.size * p.layer, 0, Math.PI * 2);
       ctx.fill();
     }
+
     ctx.restore();
   }
 }
@@ -259,6 +520,7 @@ class CharacterSystem {
     const breath = Math.sin(time * (isTrac ? 2.1 : 2.35)) * 3.2;
     const walkPhase = pose === 'walking' ? time * 4.5 : 0;
     const rideBob = pose === 'riding' ? Math.sin(time * 2.4) * 5.0 : 0;
+
     const blinkCycle = (time * 0.37 + (isTrac ? 0 : 1.7)) % 4.2;
     const eyeOpen = blinkCycle > 4.04 ? Math.abs(blinkCycle - 4.12) / 0.08 : 1.0;
 
@@ -266,7 +528,6 @@ class CharacterSystem {
     ctx.translate(x, y + rideBob);
     ctx.scale(scale * facing, scale);
 
-    // Cloak
     const capeWave1 = Math.sin(time * 3.1 * windStrength) * 26 * windStrength;
     const capeWave2 = Math.cos(time * 2.4 * windStrength + 1.1) * 34 * windStrength;
     const capeSpread = pose === 'oath' ? 42 : (pose === 'riding' ? 55 : 22);
@@ -282,7 +543,11 @@ class CharacterSystem {
 
     ctx.beginPath();
     ctx.moveTo(-22, -218 + breath * 0.5);
-    ctx.bezierCurveTo(-85 - capeSpread * 0.5, -150 + capeWave1 * 0.4, -125 - capeSpread + capeWave1, -40, -135 - capeSpread + capeWave2, 35);
+    ctx.bezierCurveTo(
+      -85 - capeSpread * 0.5, -150 + capeWave1 * 0.4,
+      -125 - capeSpread + capeWave1, -40,
+      -135 - capeSpread + capeWave2, 35
+    );
     ctx.quadraticCurveTo(-70 + capeWave1 * 0.5, 48, -15, 28);
     ctx.lineTo(18, -212 + breath * 0.5);
     ctx.closePath();
@@ -297,7 +562,6 @@ class CharacterSystem {
     ctx.stroke();
     ctx.restore();
 
-    // Long Black Hair
     const hairSway = Math.sin(time * 2.8 * windStrength + 0.6) * 18 * windStrength;
     ctx.save();
     ctx.fillStyle = '#0B0F1A';
@@ -305,8 +569,54 @@ class CharacterSystem {
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(-16, -268 + breath * 0.6);
-    ctx.bezierCurveTo(-52, -225, -62 + hairSway * 0.6, -155, -54 + hairSway, -95);
+    ctx.bezierCurveTo(
+      -52, -225,
+      -62 + hairSway * 0.6, -155,
+      -54 + hairSway, -95
+    );
     ctx.quadraticCurveTo(-30 + hairSway * 0.5, -108, -12, -165);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    if (pose !== 'riding' && pose !== 'enthroned') {
+      const leftLegAngle = pose === 'walking' ? Math.sin(walkPhase) * 0.28 : -0.04;
+      const rightLegAngle = pose === 'walking' ? -Math.sin(walkPhase) * 0.28 : 0.05;
+
+      ctx.save();
+      ctx.translate(-10, -85);
+      ctx.rotate(leftLegAngle);
+      ctx.fillStyle = '#121B2D';
+      ctx.strokeStyle = PALETTE.goldDark;
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(-11, 0, 22, 95, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.goldDark;
+      ctx.fillRect(-10, 46, 20, 42);
+      ctx.strokeRect(-10, 46, 20, 42);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(12, -85);
+      ctx.rotate(rightLegAngle);
+      ctx.fillStyle = '#162136';
+      ctx.strokeStyle = PALETTE.goldBronze;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.roundRect(-11, 0, 23, 98, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = PALETTE.goldBronze;
+      ctx.fillRect(-10, 48, 21, 44);
+      ctx.strokeRect(-10, 48, 21, 44);
+      ctx.restore();
+    } else if (pose === 'enthroned') {
+      ctx.save();
+      const robeGrad = ctx.createLinearGradient(0, -105, 0, 45);
+      robeGrad.addColorStop(0, '#8E.quadraticCurveTo(-30 + hairSway * 0.5, -108, -12, -165);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
