@@ -4,23 +4,15 @@
 <meta charset="UTF-8">
 <title>HAI BÀ TRƯNG – NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;1,400&family=Noto+Serif:ital,wght@0,600;0,700;1,600&display=swap');
-
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-
+  * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body {
     width: 1920px;
     height: 1080px;
-    background-color: #080D1A;
+    background: #080D1A;
     color: #FFF0C2;
-    font-family: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: system-ui, -apple-system, sans-serif;
     overflow: hidden;
   }
-
   #root {
     position: relative;
     width: 1920px;
@@ -28,268 +20,394 @@
     overflow: hidden;
     background: #080D1A;
   }
-
-  canvas#film-canvas {
+  canvas#stage {
     position: absolute;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 1920px;
     height: 1080px;
     display: block;
   }
-
-  #center-title-overlay {
+  #center-title {
     position: absolute;
     inset: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    pointer-events: none;
     text-align: center;
-    padding: 0 8%;
-  }
-
-  .cinematic-title-box {
-    position: absolute;
     opacity: 0;
-    transform: scale(0.96) translateY(8px);
+    pointer-events: none;
   }
-
-  .title-ornament {
-    width: 320px;
-    height: 20px;
-    margin: 0 auto 10px;
-    display: block;
-  }
-
-  .main-film-title {
-    font-family: 'Noto Serif', 'Times New Roman', Georgia, serif;
+  #main-title {
     font-size: 76px;
     font-weight: 700;
     letter-spacing: 0.14em;
     color: #FFF0C2;
-    text-shadow:
-      0 0 18px rgba(255, 184, 77, 0.75),
-      0 0 42px rgba(213, 166, 83, 0.45),
-      0 4px 14px rgba(8, 13, 26, 0.95);
-    line-height: 1.15;
+    text-shadow: 0 0 24px rgba(255, 184, 77, 0.7), 0 4px 14px rgba(0, 0, 0, 0.95);
   }
-
-  .sub-film-title {
-    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  #sub-title {
     font-size: 30px;
     font-weight: 700;
-    letter-spacing: 0.26em;
+    letter-spacing: 0.24em;
     color: #FFB84D;
-    margin-top: 10px;
+    margin-top: 12px;
     text-transform: uppercase;
-    text-shadow: 0 2px 14px rgba(8, 13, 26, 0.95), 0 0 20px rgba(231, 70, 61, 0.4);
   }
-
-  #keyword-callout {
+  #keyword-box {
     position: absolute;
     top: 13%;
     right: 5%;
-    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    font-weight: 700;
     font-size: 26px;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.12em;
     color: #FFB84D;
     padding: 8px 20px;
-    border-top: 1px solid rgba(255, 184, 77, 0.55);
-    border-bottom: 1px solid rgba(255, 184, 77, 0.55);
-    background: linear-gradient(90deg, rgba(8,13,26,0) 0%, rgba(16,26,42,0.78) 50%, rgba(8,13,26,0) 100%);
-    text-shadow: 0 0 16px rgba(255, 184, 77, 0.65);
+    border-top: 1px solid rgba(255, 184, 77, 0.6);
+    border-bottom: 1px solid rgba(255, 184, 77, 0.6);
+    background: rgba(16, 26, 42, 0.78);
     opacity: 0;
+    pointer-events: none;
   }
-
-  #subtitle-container {
+  #subtitle-wrap {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 44px;
     padding: 0 9%;
     text-align: center;
-    display: flex;
-    align-items: center;
-    justify-content: center;
     pointer-events: none;
   }
-
-  #subtitle-text {
+  #subtitle-box {
     display: inline-block;
-    background: rgba(8, 13, 26, 0.78);
-    border: 1px solid rgba(213, 166, 83, 0.28);
+    background: rgba(8, 13, 26, 0.82);
+    border: 1px solid rgba(213, 166, 83, 0.35);
     border-radius: 8px;
-    padding: 12px 26px;
-    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
-    font-size: 24px;
-    line-height: 1.48;
+    padding: 14px 28px;
+    font-size: 25px;
+    line-height: 1.45;
     color: #FFF0C2;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
-    max-width: 1180px;
-  }
-
-  .sub-word.active {
-    color: #FFB84D;
-    font-weight: 700;
-    text-shadow: 0 0 12px rgba(255, 184, 77, 0.6);
-  }
-
-  .sub-word.spoken {
-    color: #FFF0C2;
-  }
-
-  .sub-word.upcoming {
-    color: rgba(232, 199, 126, 0.75);
+    max-width: 1220px;
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 </head>
 <body>
 <div id="root" data-composition-id="hai_ba_trung" data-width="1920" data-height="1080" data-start="0" data-duration="108">
-  <canvas id="film-canvas" width="1920" height="1080" data-start="0" data-duration="108" data-track-index="1"></canvas>
-
-  <div id="center-title-overlay" data-start="0" data-duration="108" data-track-index="2">
-    <div id="title-card-intro" class="cinematic-title-box">
-      <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
-        <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
-        <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.2)"/>
-        <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
-        <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
-      </svg>
-      <div class="main-film-title">HAI BÀ TRƯNG</div>
-      <div class="sub-film-title">NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</div>
-    </div>
-
-    <div id="title-card-outro" class="cinematic-title-box">
-      <svg class="title-ornament" viewBox="0 0 320 20" fill="none">
-        <path d="M10 10 H125 M195 10 H310" stroke="#D5A653" stroke-width="1.2"/>
-        <polygon points="160,2 168,10 160,18 152,10" stroke="#FFB84D" stroke-width="1.5" fill="rgba(255,184,77,0.25)"/>
-        <circle cx="138" cy="10" r="2.5" fill="#E8C77E"/>
-        <circle cx="182" cy="10" r="2.5" fill="#E8C77E"/>
-      </svg>
-      <div class="main-film-title">HAI BÀ TRƯNG</div>
-      <div class="sub-film-title">KHÍ PHÁCH NGƯỜI VIỆT</div>
-    </div>
+  <canvas id="stage" width="1920" height="1080" data-start="0" data-duration="108" data-track-index="1"></canvas>
+  <div id="center-title" data-start="0" data-duration="108" data-track-index="2">
+    <div id="main-title">HAI BÀ TRƯNG</div>
+    <div id="sub-title">NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN</div>
   </div>
-
-  <div id="keyword-callout" data-start="0" data-duration="108" data-track-index="3">HƠN HAI NGHÌN NĂM TRƯỚC</div>
-
-  <div id="subtitle-container" data-start="0" data-duration="108" data-track-index="4">
-    <div id="subtitle-text"></div>
+  <div id="keyword-box" data-start="0" data-duration="108" data-track-index="3"></div>
+  <div id="subtitle-wrap" data-start="0" data-duration="108" data-track-index="4">
+    <div id="subtitle-box"></div>
   </div>
 </div>
 
 <script>
-const PALETTE = {
-  bgDark: '#080D1A',
-  bgDeep: '#101A2A',
-  bgShadow: '#1D2432',
-  goldBronze: '#D5A653',
-  goldWarm: '#E8C77E',
-  goldDark: '#A97C42',
-  hlOrange: '#FFB84D',
-  hlCrimson: '#E7463D',
-  hlWhite: '#FFF0C2'
-};
+const SCENES = [
+  { id: 1, start: 0, dur: 9, kw: "HƠN HAI NGHÌN NĂM TRƯỚC", sub: "Hơn hai nghìn năm trước, giữa thời kỳ đất nước chìm trong ách đô hộ, hai người phụ nữ đã đứng lên, khởi xướng một cuộc khởi nghĩa làm rung chuyển cả một vùng đất.", titleMain: "HAI BÀ TRƯNG", titleSub: "NGỌN CỜ ĐỘC LẬP ĐẦU TIÊN" },
+  { id: 2, start: 9, dur: 9, kw: "ÁCH CAI TRỊ HÀ KHẮC", sub: "Người dân phải sống dưới sự cai trị hà khắc, chịu nhiều áp bức và bóc lột. Nỗi bất bình âm ỉ ngày càng lan rộng trong lòng dân chúng." },
+  { id: 3, start: 18, dur: 9, kw: "Ý CHÍ QUYẾT TÂM ĐỨNG LÊN", sub: "Biến cố xảy ra khi Thi Sách, chồng của Trưng Trắc, bị Thái thú Tô Định sát hại. Nỗi đau riêng hòa cùng nỗi căm phẫn trước ách cai trị, trở thành động lực thúc đẩy quyết tâm đứng lên." },
+  { id: 4, start: 27, dur: 9, kw: "LỜI THỀ HÁT MÔN", sub: "Tại Hát Môn, Trưng Trắc cùng em gái Trưng Nhị dựng cờ khởi nghĩa. Lời thề cứu nước vang lên, tập hợp những người chung chí hướng." },
+  { id: 5, start: 36, dur: 9, kw: "MUÔN DÂN ĐỒNG LÒNG", sub: "Tiếng gọi của Hai Bà nhanh chóng lan rộng. Từ nhiều vùng đất, đông đảo nhân dân và các thủ lĩnh địa phương cùng hướng về ngọn cờ khởi nghĩa." },
+  { id: 6, start: 45, dur: 9, kw: "MÙA XUÂN NĂM 40", sub: "Đầu năm 40, cuộc khởi nghĩa chính thức bùng nổ. Ngọn cờ đỏ tung bay, biểu tượng cho khát vọng giành lại quyền tự chủ." },
+  { id: 7, start: 54, dur: 9, kw: "TOÀN CÕI GIAO CHỈ", sub: "Khởi nghĩa lan rộng khắp nơi. Nhiều thành trì hưởng ứng, bộ máy cai trị của nhà Đông Hán tại Giao Chỉ nhanh chóng bị lung lay." },
+  { id: 8, start: 63, dur: 9, kw: "THÀNH LUY LÂU GIẢI PHÓNG", sub: "Luy Lâu, trung tâm cai trị của nhà Đông Hán tại Giao Chỉ, bị nghĩa quân chiếm giữ. Chính quyền đô hộ tại đây bị đánh đổ." },
+  { id: 9, start: 72, dur: 9, kw: "TRƯNG NỮ VƯƠNG – KINH ĐÔ MÊ LINH", sub: "Thắng lợi của cuộc khởi nghĩa mở ra một giai đoạn tự chủ. Trưng Trắc lên ngôi, xưng Trưng Nữ Vương và đóng đô tại Mê Linh." },
+  { id: 10, start: 81, dur: 9, kw: "NĂM 42 – THỬ THÁCH LỊCH SỬ", sub: "Nhưng nền tự chủ non trẻ phải đối mặt với thử thách mới. Năm 42, nhà Đông Hán sai tướng Mã Viện đem quân sang đàn áp cuộc khởi nghĩa." },
+  { id: 11, start: 90, dur: 9, kw: "BẤT KHUẤT – KIÊN CƯỜNG", sub: "Trước sức ép của đạo quân đông đảo, Hai Bà Trưng cùng nghĩa quân kiên cường chống trả. Dù cuộc kháng chiến cuối cùng không giành được thắng lợi, ý chí độc lập của dân tộc vẫn không bị khuất phục." },
+  { id: 12, start: 99, dur: 9, kw: "BIỂU TƯỢNG ĐỘC LẬP DÂN TỘC", sub: "Cuộc khởi nghĩa năm 40 đã để lại dấu ấn sâu đậm trong lịch sử dân tộc. Hơn hai nghìn năm trôi qua, tên tuổi Hai Bà Trưng vẫn là biểu tượng của lòng yêu nước, ý chí tự chủ và tinh thần quật cường của người Việt Nam.", titleMain: "HAI BÀ TRƯNG", titleSub: "KHÍ PHÁCH NGƯỜI VIỆT" }
+];
 
-const MathUtils = {
-  clamp: (v, min, max) => Math.max(min, Math.min(max, v)),
-  lerp: (a, b, t) => a + (b - a) * t,
-  smoothstep: (edge0, edge1, x) => {
-    const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
-    return t * t * (3 - 2 * t);
-  },
-  easeInOutCubic: t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
-  easeOutCubic: t => 1 - Math.pow(1 - t, 3),
-  easeInOutSine: t => -(Math.cos(Math.PI * t) - 1) / 2,
-  seededRandom: (seed) => {
-    let a = seed >>> 0;
-    return function() {
-      let t = a += 0x6D2B79F5;
-      t = Math.imul(t ^ t >>> 15, t | 1);
-      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
-      return ((t ^ t >>> 14) >>> 0) / 4294967296;
-    };
+const TOTAL = 108;
+const canvas = document.getElementById("stage");
+const ctx = canvas.getContext("2d");
+const centerTitle = document.getElementById("center-title");
+const mainTitle = document.getElementById("main-title");
+const subTitle = document.getElementById("sub-title");
+const keywordBox = document.getElementById("keyword-box");
+const subtitleBox = document.getElementById("subtitle-box");
+
+function drawSunDrum(cx, cy, r, t) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = "rgba(255, 184, 77, 0.35)";
+  ctx.lineWidth = 2.5;
+  for (let rad = r * 0.45; rad <= r; rad += r * 0.18) {
+    ctx.beginPath();
+    ctx.arc(0, 0, rad, 0, Math.PI * 2);
+    ctx.stroke();
   }
-};
+  ctx.fillStyle = "#FFB84D";
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8 + t * 0.08;
+    const dist = i % 2 === 0 ? r * 0.36 : r * 0.14;
+    const px = Math.cos(a) * dist;
+    const py = Math.sin(a) * dist;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
 
-const SCENES_DATA = [
-  {
-    id: 1, start: 0, duration: 9,
-    keyword: "HƠN HAI NGHÌN NĂM TRƯỚC", keywordRange: [2.2, 6.5],
-    narration: "Hơn hai nghìn năm trước, giữa thời kỳ đất nước chìm trong ách đô hộ, hai người phụ nữ đã đứng lên, khởi xướng một cuộc khởi nghĩa làm rung chuyển cả một vùng đất.",
-    transitionIn: "fadeIn"
-  },
-  {
-    id: 2, start: 9, duration: 9,
-    keyword: "ÁCH CAI TRỊ HÀ KHẮC", keywordRange: [11.5, 16.0],
-    narration: "Người dân phải sống dưới sự cai trị hà khắc, chịu nhiều áp bức và bóc lột. Nỗi bất bình âm ỉ ngày càng lan rộng trong lòng dân chúng.",
-    transitionIn: "crossDissolve"
-  },
-  {
-    id: 3, start: 18, duration: 9,
-    keyword: "Ý CHÍ QUYẾT TÂM ĐỨNG LÊN", keywordRange: [22.0, 26.2],
-    narration: "Biến cố xảy ra khi Thi Sách, chồng của Trưng Trắc, bị Thái thú Tô Định sát hại. Nỗi đau riêng hòa cùng nỗi căm phẫn trước ách cai trị, trở thành động lực thúc đẩy quyết tâm đứng lên.",
-    transitionIn: "radialLight"
-  },
-  {
-    id: 4, start: 27, duration: 9,
-    keyword: "LỜI THỀ HÁT MÔN", keywordRange: [29.2, 34.5],
-    narration: "Tại Hát Môn, Trưng Trắc cùng em gái Trưng Nhị dựng cờ khởi nghĩa. Lời thề cứu nước vang lên, tập hợp những người chung chí hướng.",
-    transitionIn: "goldenFlash"
-  },
-  {
-    id: 5, start: 36, duration: 9,
-    keyword: "MUÔN DÂN ĐỒNG LÒNG", keywordRange: [38.5, 43.5],
-    narration: "Tiếng gọi của Hai Bà nhanh chóng lan rộng. Từ nhiều vùng đất, đông đảo nhân dân và các thủ lĩnh địa phương cùng hướng về ngọn cờ khởi nghĩa.",
-    transitionIn: "parallaxSlide"
-  },
-  {
-    id: 6, start: 45, duration: 9,
-    keyword: "MÙA XUÂN NĂM 40", keywordRange: [46.5, 52.5],
-    narration: "Đầu năm 40, cuộc khởi nghĩa chính thức bùng nổ. Ngọn cờ đỏ tung bay, biểu tượng cho khát vọng giành lại quyền tự chủ.",
-    transitionIn: "goldenFlash"
-  },
-  {
-    id: 7, start: 54, duration: 9,
-    keyword: "TOÀN CÕI GIAO CHỈ", keywordRange: [56.5, 61.5],
-    narration: "Khởi nghĩa lan rộng khắp nơi. Nhiều thành trì hưởng ứng, bộ máy cai trị của nhà Đông Hán tại Giao Chỉ nhanh chóng bị lung lay.",
-    transitionIn: "mapReveal"
-  },
-  {
-    id: 8, start: 63, duration: 9,
-    keyword: "THÀNH LUY LÂU GIẢI PHÓNG", keywordRange: [65.5, 70.8],
-    narration: "Luy Lâu, trung tâm cai trị của nhà Đông Hán tại Giao Chỉ, bị nghĩa quân chiếm giữ. Chính quyền đô hộ tại đây bị đánh đổ.",
-    transitionIn: "zoomTransition"
-  },
-  {
-    id: 9, start: 72, duration: 9,
-    keyword: "TRƯNG NỮ VƯƠNG – KINH ĐÔ MÊ LINH", keywordRange: [75.0, 80.2],
-    narration: "Thắng lợi của cuộc khởi nghĩa mở ra một giai đoạn tự chủ. Trưng Trắc lên ngôi, xưng Trưng Nữ Vương và đóng đô tại Mê Linh.",
-    transitionIn: "radialLight"
-  },
-  {
-    id: 10, start: 81, duration: 9,
-    keyword: "NĂM 42 – THỬ THÁCH LỊCH SỬ", keywordRange: [83.5, 88.8],
-    narration: "Nhưng nền tự chủ non trẻ phải đối mặt với thử thách mới. Năm 42, nhà Đông Hán sai tướng Mã Viện đem quân sang đàn áp cuộc khởi nghĩa.",
-    transitionIn: "crossDissolve"
-  },
-  {
-    id: 11, start: 90, duration: 9,
-    keyword: "BẤT KHUẤT – KIÊN CƯỜNG", keywordRange: [93.0, 98.0],
-    narration: "Trước sức ép của đạo quân đông đảo, Hai Bà Trưng cùng nghĩa quân kiên cường chống trả. Dù cuộc kháng chiến cuối cùng không giành được thắng lợi, ý chí độc lập của dân tộc vẫn không bị khuất phục.",
-    transitionIn: "particleTransition"
-  },
-  {
-    id: 12, start: 99, duration: 9,
-    keyword: "BIỂU TƯỢNG ĐỘC LẬP DÂN TỘC", keywordRange: [100.5, 104.0],
-    narration: "Cuộc khởi nghĩa năm 40 đã để lại dấu ấn sâu đậm trong lịch sử dân tộc. Hơn hai nghìn năm trôi qua, tên tuổi Hai Bà Trưng vẫn là biểu tượng của lòng yêu nước, ý chí tự chủ và tinh thần quật cường của người Việt Nam.",
-    transitionIn: "glowStrokeReveal"
+function drawHeroine(x, y, scale, t, armRaised) {
+  const sway = Math.sin(t * 2.5) * 18;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Áo choàng đỏ
+  ctx.fillStyle = "#B22424";
+  ctx.strokeStyle = "#E8C77E";
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(-16, -210);
+  ctx.quadraticCurveTo(-110 + sway, -90, -135 + sway * 1.2, 30);
+  ctx.lineTo(15, 25);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Giáp thân & chân
+  ctx.fillStyle = "#182338";
+  ctx.fillRect(-14, -95, 28, 95);
+  ctx.strokeRect(-14, -95, 28, 95);
+
+  ctx.fillStyle = "#D5A653";
+  ctx.strokeStyle = "#FFF0C2";
+  ctx.beginPath();
+  ctx.roundRect(-24, -215, 48, 92, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Đầu & búi tóc
+  ctx.fillStyle = "#E8C77E";
+  ctx.beginPath();
+  ctx.arc(0, -242, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#090D18";
+  ctx.beginPath();
+  ctx.arc(-6, -270, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Tay giơ kiếm / hiệu triệu
+  ctx.save();
+  ctx.translate(-14, -202);
+  ctx.rotate(armRaised ? -2.35 + Math.sin(t * 2.5) * 0.05 : -0.35);
+  ctx.strokeStyle = "#FFB84D";
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 75);
+  ctx.stroke();
+  if (armRaised) {
+    ctx.strokeStyle = "#FFF0C2";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(0, 75);
+    ctx.lineTo(0, 215);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawElephant(x, y, scale, t) {
+  const step = Math.sin(t * 2.6) * 14;
+  ctx.save();
+  ctx.translate(x, y + Math.abs(Math.sin(t * 2.6)) * -6);
+  ctx.scale(scale, scale);
+
+  // Chân voi
+  ctx.fillStyle = "#182338";
+  ctx.strokeStyle = "#D5A653";
+  ctx.lineWidth = 2.5;
+  [-95, -45, 55, 105].forEach((lx, idx) => {
+    const offset = idx % 2 === 0 ? step : -step;
+    ctx.fillRect(lx - 18 + offset * 0.4, 15, 36, 115);
+    ctx.strokeRect(lx - 18 + offset * 0.4, 15, 36, 115);
+  });
+
+  // Thân voi & tấm phủ đỏ viền vàng
+  ctx.fillStyle = "#1D293E";
+  ctx.beginPath();
+  ctx.ellipse(0, -45, 165, 82, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#B22424";
+  ctx.strokeStyle = "#FFB84D";
+  ctx.beginPath();
+  ctx.roundRect(-85, -125, 170, 115, 12);
+  ctx.fill();
+  ctx.stroke();
+
+  // Đầu voi, ngà & vòi
+  ctx.fillStyle = "#1D293E";
+  ctx.strokeStyle = "#E8C77E";
+  ctx.beginPath();
+  ctx.arc(155, -75, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = "#FFF0C2";
+  ctx.beginPath();
+  ctx.moveTo(175, -45);
+  ctx.quadraticCurveTo(255, -30, 285, -75);
+  ctx.quadraticCurveTo(245, -45, 180, -60);
+  ctx.closePath();
+  ctx.fill();
+
+  const trunkWave = Math.sin(t * 2.2) * 18;
+  ctx.strokeStyle = "#E8C77E";
+  ctx.lineWidth = 14;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(205, -62);
+  ctx.quadraticCurveTo(245, 10, 220 + trunkWave, 85);
+  ctx.stroke();
+
+  // Hai Bà Trưng trên lưng voi
+  drawHeroine(-22, -125, 0.78, t, true);
+  drawHeroine(34, -125, 0.82, t, true);
+
+  ctx.restore();
+}
+
+function drawFlag(x, y, t) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.strokeStyle = "#E8C77E";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, 460);
+  ctx.stroke();
+
+  const w1 = Math.sin(t * 4.2) * 24;
+  const w2 = Math.cos(t * 3.1) * 32;
+  ctx.fillStyle = "#E7463D";
+  ctx.strokeStyle = "#FFB84D";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.bezierCurveTo(130, -15 + w1, 260, 45 + w2, 390, 15 + w1);
+  ctx.lineTo(390, 215 + w1);
+  ctx.bezierCurveTo(260, 240 + w2, 130, 185 + w1, 0, 210);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderFrame(t) {
+  const sec = Math.max(0, Math.min(TOTAL, t));
+  const scene = SCENES.find(s => sec >= s.start && sec < s.start + s.dur) || SCENES[SCENES.length - 1];
+  const localT = sec - scene.start;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, 1080);
+  bg.addColorStop(0, scene.id === 10 ? "#050811" : "#080D1A");
+  bg.addColorStop(0.6, "#101A2A");
+  bg.addColorStop(1, "#1D2432");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1920, 1080);
+
+  const glow = ctx.createRadialGradient(960, 440, 40, 960, 440, 780);
+  glow.addColorStop(0, scene.id === 10 ? "rgba(130, 150, 185, 0.2)" : "rgba(255, 184, 77, 0.42)");
+  glow.addColorStop(1, "rgba(8, 13, 26, 0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 1920, 1080);
+
+  drawSunDrum(960, 430, 320, sec);
+
+  // Núi nền
+  ctx.fillStyle = "#0B1220";
+  ctx.strokeStyle = "rgba(213, 166, 83, 0.28)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 1080);
+  ctx.lineTo(0, 720);
+  ctx.lineTo(420, 560);
+  ctx.lineTo(860, 690);
+  ctx.lineTo(1380, 530);
+  ctx.lineTo(1920, 680);
+  ctx.lineTo(1920, 1080);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Mặt đất
+  ctx.fillStyle = "#090E1A";
+  ctx.fillRect(0, 760, 1920, 320);
+
+  // Nội dung chính theo từng giai đoạn cảnh
+  if (scene.id === 4 || scene.id === 6 || scene.id === 8 || scene.id === 9) {
+    drawFlag(760, 150, sec);
+    drawHeroine(890, 920, 1.15, sec, true);
+    drawHeroine(1050, 925, 1.1, sec, false);
+  } else if (scene.id === 3) {
+    drawHeroine(960, 1050, 1.85, sec, false);
+  } else {
+    const ex = 740 + ((localT / scene.dur) * 260);
+    drawElephant(ex, 760, 1.05, sec);
+  }
+
+  // Hạt ánh kim
+  ctx.fillStyle = "rgba(255, 240, 194, 0.7)";
+  for (let i = 0; i < 45; i++) {
+    const px = ((i * 173 + sec * 28) % 1920);
+    const py = ((i * 97 - sec * 18 + Math.sin(sec + i) * 20) % 1080 + 1080) % 1080;
+    ctx.beginPath();
+    ctx.arc(px, py, (i % 3) + 1.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Chuyển cảnh mượt đầu/cuối mỗi cảnh
+  const fadeIn = Math.min(1, localT / 0.8);
+  const fadeOut = Math.min(1, (scene.dur - localT) / 0.8);
+  const vis = Math.max(0, Math.min(fadeIn, fadeOut));
+  if (vis < 1) {
+    ctx.fillStyle = `rgba(8, 13, 26, ${(1 - vis).toFixed(3)})`;
+    ctx.fillRect(0, 0, 1920, 1080);
+  }
+
+  // Tiêu đề giữa màn hình ở cảnh 1 và cảnh 12
+  if (scene.titleMain && localT >= 1.5 && localT <= 7.5) {
+    mainTitle.textContent = scene.titleMain;
+    subTitle.textContent = scene.titleSub;
+    centerTitle.style.opacity = "1";
+  } else {
+    centerTitle.style.opacity = "0";
+  }
+
+  // Từ khóa nổi bật & phụ đề
+  keywordBox.textContent = scene.kw;
+  keywordBox.style.opacity = (localT >= 1.8 && localT <= 6.8) ? "1" : "0";
+  subtitleBox.textContent = scene.sub;
+}
+
+const playhead = { t: 0 };
+const tl = gsap.timeline({ paused: true });
+tl.to(playhead, {
+  t: TOTAL,
+  duration: TOTAL,
+  ease: "none",
+  onUpdate: () => renderFrame(playhead.t)
+});
+
+renderFrame(0);
+window.__timelines = { hai_ba_trung: tl };
+</script>
+</body>
+</html>keReveal"
   }
 ];
 
