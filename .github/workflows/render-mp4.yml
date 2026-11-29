@@ -15,13 +15,16 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-
-      - name: Validate and render MP4
+      - name: Install FFmpeg and Playwright Chromium
         run: |
-          npx hyperframes validate index.html || true
-          npx hyperframes render index.html --output output.mp4 --workers 1
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          npx --yes playwright install chromium --with-deps
+
+      - name: Check environment, validate and render MP4
+        run: |
+          npx --yes hyperframes doctor || true
+          npx --yes hyperframes validate .
+          npx --yes hyperframes render . --output output.mp4 --quality draft --workers 1
 
       - name: Upload MP4 artifact
         uses: actions/upload-artifact@v4
